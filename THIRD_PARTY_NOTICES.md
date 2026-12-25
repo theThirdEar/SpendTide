@@ -11,19 +11,20 @@ substitute for the full license texts of those projects.
 - **Author:** coderpage
 - **Reviewed commit:** `10b9d2b675d06e863110d0d729b2ee77d51c2b02` (2019-05-23)
 - **License status:** The upstream repository had no `LICENSE`, `COPYING`, or
-  `NOTICE` file at the reviewed commit. No open-source license from that
-  project is asserted or relied on here; copyright in Mine's original source
-  and assets remains with its author.
-- **Relation to SpendTide:** SpendTide's feature scope, interaction concepts,
-  and compatibility with Mine's JSON backup format were informed by Mine.
-  SpendTide is a separate Kotlin/Jetpack Compose project, not a fork of Mine,
-  and is not affiliated with or endorsed by it.
+  `NOTICE` file at the reviewed commit.
+- **Relation to SpendTide:** SpendTide's UI/UX design and feature set were
+  informed by Mine. SpendTide was independently reimplemented in
+  Kotlin/Jetpack Compose; no Mine source code or assets were copied or adapted.
+  Compatibility with Mine's JSON backup format is implemented independently
+  for SpendTide. SpendTide is not a fork of Mine and is not affiliated with or
+  endorsed by it.
+- **License relevance:** Because no Mine code or assets are reused, SpendTide
+  does not rely on any license from Mine; attribution here documents the
+  reference.
 - **Material included here:** No original Mine Java/XML source files, icons,
-  fonts, text, or screenshots are bundled in this repository. The Mine-format
-  backup parser is implemented in Kotlin for SpendTide.
-- **Corrections:** If you believe material in this repository is derived from
-  your work, please open an issue so we can review and correct the attribution
-  or usage.
+  fonts, text, or screenshots are bundled in this repository.
+- **Corrections:** If attribution is missing or needs correction, please open
+  an issue so we can review it.
 
 ## Libraries and build tools
 

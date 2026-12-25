@@ -144,12 +144,12 @@ Roborazzi 读取并校验 [docs/screenshots](docs/screenshots/) 中的 20 张 PN
 
 ## 参考与归属
 
-SpendTide 的功能范围、交互概念以及对 Mine JSON 备份格式的兼容，参考了 [coderpage/Mine](https://github.com/coderpage/Mine)（审查提交 `10b9d2b675d06e863110d0d729b2ee77d51c2b02`）。
+SpendTide 的 UI/UX 设计与功能参考了 [coderpage/Mine](https://github.com/coderpage/Mine)（审查提交 `10b9d2b675d06e863110d0d729b2ee77d51c2b02`）。本项目在 Kotlin 与 Jetpack Compose 中独立重构实现，**没有复制或改编 Mine 的源码或资源**；对 Mine JSON 备份格式的兼容由本项目独立实现。
 
-- 该上游仓库在该提交没有 `LICENSE`、`COPYING` 或 `NOTICE` 文件。本项目不主张、也不依赖 Mine 的任何开源许可证；其原始代码与资产的版权仍归原作者所有。
-- SpendTide 是独立的 Kotlin/Jetpack Compose 项目，不是 Mine 的 fork，也不与 Mine 存在附属或背书关系。
-- 本仓库没有打包 Mine 的原始 Java/XML 源码、图标、字体、文案或截图；Mine 格式的备份解析器由本项目用 Kotlin 实现。
-- 如你认为本仓库材料来源于你的作品，请开 issue 供核查和更正。
+- 该上游仓库在审查提交没有 `LICENSE`、`COPYING` 或 `NOTICE` 文件。由于没有复用 Mine 的代码或资源，SpendTide 不依赖 Mine 的任何许可证；此处的署名用于记录参考来源。
+- SpendTide 是独立项目，不是 Mine 的 fork，也不与其存在附属或背书关系。
+- 本仓库不包含 Mine 的原始 Java/XML 源码、图标、字体、文案或截图。
+- 如发现署名遗漏或不准确，请开 issue。
 
 第三方组件与许可证摘要见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
