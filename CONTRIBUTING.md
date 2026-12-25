@@ -60,6 +60,17 @@ SpendTide is licensed under the GNU General Public License v3.0 only
 under the same terms. Do not submit code or assets that you cannot license
 under GPL-3.0-only.
 
+## Third-party material
+
+- Do not copy code or assets unless their license permits it or you have
+  permission from the copyright holder.
+- The reference project [coderpage/Mine](https://github.com/coderpage/Mine) had
+  no `LICENSE` file at the reviewed commit. Use it as a feature/format reference
+  only; do not copy its source or assets without permission.
+- Keep the attribution and license notices in
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) accurate when adding or
+  changing third-party components.
+
 ## Community
 
 All participation is covered by the [Code of Conduct](CODE_OF_CONDUCT.md).

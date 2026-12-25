@@ -1,5 +1,7 @@
 # SpendTide
 
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 A local-first, offline Android expense tracker built with Kotlin and Jetpack Compose.
 
 > **Project status:** Early MVP (Stage 3 snapshot), under active development. Core expense tracking, budgets, search, and privacy controls are implemented. Category management, statistics, import/export, additional settings, and an app icon are planned and not yet implemented.
@@ -138,6 +140,17 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull r
 
 For security reports, use the private channels described in [SECURITY.md](SECURITY.md) instead of a public issue.
 
+## References and attribution
+
+SpendTide's feature scope, interaction concepts, and compatibility with the Mine JSON backup format were informed by [coderpage/Mine](https://github.com/coderpage/Mine), reviewed at commit `10b9d2b675d06e863110d0d729b2ee77d51c2b02`.
+
+- At that commit, the upstream Mine repository had no `LICENSE`, `COPYING`, or `NOTICE` file. No open-source license from Mine is asserted or relied upon by this project; copyright in its original code and assets remains with its author.
+- SpendTide is a separate Kotlin/Jetpack Compose project, not a fork of Mine, and is not affiliated with or endorsed by it.
+- No original Mine Java/XML source files, icons, fonts, text, or screenshots are bundled in this repository. The Mine-format backup parser here was implemented in Kotlin for SpendTide.
+- If you believe material in this repository is derived from your work, please open an issue so we can review and correct it.
+
+Third-party library and attribution details are summarized in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## License
 
 Copyright (C) 2026 theThirdEar.
@@ -149,3 +162,5 @@ Commercial use is permitted under GPL-3.0. If you distribute the app or a modifi
 ## Credits
 
 Built with Kotlin, Jetpack Compose, Material 3, Room, Hilt, DataStore, Robolectric, and Roborazzi, among other open-source libraries. Third-party libraries remain under their respective licenses.
+
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the reference-project attribution and third-party component notes.
