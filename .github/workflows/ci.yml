@@ -24,7 +24,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install pinned Eclipse Temurin JDK 21
         shell: bash
@@ -53,7 +53,7 @@ jobs:
           "$SDKMANAGER" --install "platform-tools" "platforms;android-37.1" "build-tools;36.0.0"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Show toolchain versions
         run: |
@@ -76,7 +76,7 @@ jobs:
 
       - name: Upload verification artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: spendtide-quality-${{ github.run_id }}
           if-no-files-found: warn
