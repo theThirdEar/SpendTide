@@ -4,7 +4,9 @@
 
 A local-first, offline Android expense tracker built with Kotlin and Jetpack Compose.
 
-> **Project status:** Early MVP (Stage 3 snapshot), under active development. Core expense tracking, budgets, search, and privacy controls are implemented. Category management, statistics, import/export, additional settings, and an app icon are planned and not yet implemented.
+> **Project status:** Early MVP (Stage 3 snapshot), initial preview release **v0.1.0**, under active development. Core expense tracking, budgets, search, and privacy controls are implemented. Category management, statistics, import/export, additional settings, and an app icon are planned and not yet implemented.
+
+The first preview is tagged `v0.1.0` and contains source and documentation only; no prebuilt APK is attached.
 
 ## Preview
 
