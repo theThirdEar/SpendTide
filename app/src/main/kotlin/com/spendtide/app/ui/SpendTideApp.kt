@@ -30,10 +30,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.spendtide.app.BuildConfig
+import com.spendtide.app.ui.backup.BackupDestination
 import com.spendtide.app.ui.bills.BillsDestination
+import com.spendtide.app.ui.categories.CategoryManagementDestination
 import com.spendtide.app.ui.detail.RecordDetailDestination
 import com.spendtide.app.ui.editor.RecordEditorDestination
+import com.spendtide.app.ui.navigation.AboutRoute
+import com.spendtide.app.ui.navigation.BackupRoute
 import com.spendtide.app.ui.navigation.BillsRoute
+import com.spendtide.app.ui.navigation.CategoriesRoute
 import com.spendtide.app.ui.navigation.RecordDetailRoute
 import com.spendtide.app.ui.navigation.RecordEditorRoute
 import com.spendtide.app.ui.navigation.SearchRoute
@@ -44,8 +50,9 @@ import com.spendtide.app.ui.navigation.hasTopLevelRoute
 import com.spendtide.app.ui.navigation.isTopLevelDestination
 import com.spendtide.app.ui.navigation.navigateToTopLevel
 import com.spendtide.app.ui.search.SearchDestination
+import com.spendtide.app.ui.settings.AboutScreen
 import com.spendtide.app.ui.settings.SettingsDestination
-import com.spendtide.app.ui.stats.StatsScreen
+import com.spendtide.app.ui.stats.StatsDestination
 
 private const val WIDE_LAYOUT_MIN_WIDTH_DP = 600
 private val CONTENT_MAX_WIDTH = 840.dp
@@ -188,7 +195,25 @@ private fun SpendTideNavHost(navController: NavHostController) {
                 onSaved = { navController.popBackStack() },
             )
         }
-        composable<StatsRoute> { StatsScreen() }
-        composable<SettingsRoute> { SettingsDestination() }
+        composable<StatsRoute> { StatsDestination() }
+        composable<SettingsRoute> {
+            SettingsDestination(
+                onOpenCategories = { navController.navigate(CategoriesRoute) },
+                onOpenBackup = { navController.navigate(BackupRoute) },
+                onOpenAbout = { navController.navigate(AboutRoute) },
+            )
+        }
+        composable<BackupRoute> {
+            BackupDestination(onBack = { navController.navigateUp() })
+        }
+        composable<CategoriesRoute> {
+            CategoryManagementDestination(onBack = { navController.navigateUp() })
+        }
+        composable<AboutRoute> {
+            AboutScreen(
+                versionName = BuildConfig.VERSION_NAME,
+                onBack = { navController.navigateUp() },
+            )
+        }
     }
 }

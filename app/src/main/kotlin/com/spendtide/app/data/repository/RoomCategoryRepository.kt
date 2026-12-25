@@ -85,7 +85,7 @@ class RoomCategoryRepository
             name: String?,
         ): LedgerCategory =
             database.withTransaction {
-                val current = requireCategory(id)
+                val current = categoryDao.requireCategory(id)
                 val normalizedName =
                     CategoryNamePolicy.validatedName(name, allowNull = current.builtinKey != null)
                 val categories = categoryDao.getAll()
@@ -108,7 +108,7 @@ class RoomCategoryRepository
             iconKey: String,
         ): LedgerCategory =
             database.withTransaction {
-                val current = requireCategory(id)
+                val current = categoryDao.requireCategory(id)
                 CategoryNamePolicy.validateIcon(iconKey)
                 val updated =
                     current.copy(
@@ -121,7 +121,7 @@ class RoomCategoryRepository
 
         override suspend fun archive(id: String): LedgerCategory =
             database.withTransaction {
-                val current = requireCategory(id)
+                val current = categoryDao.requireCategory(id)
                 if (current.builtinKey in SYSTEM_PROTECTED_KEYS) {
                     throw CategoryRuleException(
                         CategoryRuleError.PROTECTED,
@@ -139,21 +139,39 @@ class RoomCategoryRepository
 
         override suspend fun restore(id: String): LedgerCategory =
             database.withTransaction {
-                val current = requireCategory(id)
+                val current = categoryDao.requireCategory(id)
                 if (current.archivedAt == null) {
                     return@withTransaction current.toDomain()
                 }
+                val categories = categoryDao.getAll()
                 CategoryNamePolicy.requireNameAvailable(
                     id = current.id,
                     type = CategoryType.valueOf(current.type),
                     name = current.name,
                     builtinKey = current.builtinKey,
-                    categories = categoryDao.getAll(),
+                    categories = categories,
                 )
+                val nextSortOrder =
+                    (
+                        categories
+                            .filter {
+                                it.type == current.type &&
+                                    it.archivedAt == null &&
+                                    it.id != current.id
+                            }.maxOfOrNull { it.sortOrder } ?: -1
+                    ) + 1
+                if (nextSortOrder > MAX_SORT_ORDER) {
+                    throw CategoryRuleException(
+                        CategoryRuleError.SORT_ORDER_LIMIT,
+                        "分类排序号超过上限",
+                    )
+                }
+                val now = clock.instant().toEpochMilli()
                 val updated =
                     current.copy(
                         archivedAt = null,
-                        updatedAt = clock.instant().toEpochMilli(),
+                        sortOrder = nextSortOrder,
+                        updatedAt = now,
                     )
                 categoryDao.update(updated)
                 updated.toDomain()
@@ -161,7 +179,7 @@ class RoomCategoryRepository
 
         override suspend fun delete(id: String) {
             database.withTransaction {
-                val current = requireCategory(id)
+                val current = categoryDao.requireCategory(id)
                 if (current.builtinKey != null) {
                     throw CategoryRuleException(
                         CategoryRuleError.PROTECTED,
@@ -178,10 +196,35 @@ class RoomCategoryRepository
             }
         }
 
-        private suspend fun requireCategory(id: String): CategoryEntity =
-            categoryDao.getById(id)
-                ?: throw CategoryRuleException(
-                    CategoryRuleError.NOT_FOUND,
-                    "分类不存在：$id",
-                )
+        override suspend fun reorder(
+            type: CategoryType,
+            orderedIds: List<String>,
+        ) {
+            database.withTransaction {
+                val active =
+                    categoryDao
+                        .getAll()
+                        .filter { it.type == type.name && it.archivedAt == null }
+                val activeIds = active.mapTo(mutableSetOf()) { it.id }
+                if (orderedIds.size != activeIds.size || orderedIds.toSet() != activeIds) {
+                    throw CategoryRuleException(
+                        CategoryRuleError.INVALID_ORDER,
+                        "排序列表必须精确覆盖该类型的未归档分类",
+                    )
+                }
+                val categoriesById = active.associateBy { it.id }
+                val now = clock.instant().toEpochMilli()
+                orderedIds.forEachIndexed { index, id ->
+                    val current = checkNotNull(categoriesById[id])
+                    categoryDao.update(current.copy(sortOrder = index, updatedAt = now))
+                }
+            }
+        }
     }
+
+private suspend fun CategoryDao.requireCategory(id: String): CategoryEntity =
+    getById(id)
+        ?: throw CategoryRuleException(
+            CategoryRuleError.NOT_FOUND,
+            "分类不存在：$id",
+        )

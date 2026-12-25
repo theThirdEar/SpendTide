@@ -12,6 +12,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.spendtide.app.domain.preferences.ThemeMode
 
 private val lightPrimary = Color(0xFF006A6A)
 private val lightOnPrimary = Color(0xFFFFFFFF)
@@ -174,3 +175,13 @@ fun SpendTideTheme(
         }
     MaterialTheme(colorScheme = colorScheme, content = content)
 }
+
+internal fun resolveDarkTheme(
+    mode: ThemeMode,
+    systemDark: Boolean,
+): Boolean =
+    when (mode) {
+        ThemeMode.SYSTEM -> systemDark
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }

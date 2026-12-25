@@ -9,8 +9,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.spendtide.app.core.Money
+import com.spendtide.app.domain.preferences.ThemeMode
 import com.spendtide.app.ui.theme.SpendTideTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -136,6 +138,55 @@ class SettingsScreenTest {
         composeRule.onNodeWithTag("settings-budget").performClick()
         composeRule.onNodeWithText("当前预算已隐藏，输入新金额或清除").assertIsDisplayed()
         composeRule.onNodeWithText("1000.00").assertDoesNotExist()
+    }
+
+    @Test
+    fun themeModeAndDynamicColorDispatch() {
+        var mode: ThemeMode? = null
+        var dynamicColor: Boolean? = null
+        setContent(
+            actions =
+                SettingsActions(
+                    onThemeModeChanged = { mode = it },
+                    onDynamicColorChanged = { dynamicColor = it },
+                ),
+        )
+
+        composeRule.onNodeWithTag("settings-theme-dark").performScrollTo().performClick()
+        composeRule.onNodeWithTag("settings-dynamic-color").performScrollTo().performClick()
+
+        assertEquals(ThemeMode.DARK, mode)
+        assertEquals(true, dynamicColor)
+    }
+
+    @Test
+    fun aboutEntryDispatchesNavigation() {
+        var opened = false
+        setContent(actions = SettingsActions(onOpenAbout = { opened = true }))
+
+        composeRule.onNodeWithTag("settings-about").performScrollTo().performClick()
+
+        assertTrue(opened)
+    }
+
+    @Test
+    fun categoriesEntryDispatchesNavigation() {
+        var opened = false
+        setContent(actions = SettingsActions(onOpenCategories = { opened = true }))
+
+        composeRule.onNodeWithTag("settings-categories").performScrollTo().performClick()
+
+        assertTrue(opened)
+    }
+
+    @Test
+    fun backupEntryDispatchesNavigation() {
+        var opened = false
+        setContent(actions = SettingsActions(onOpenBackup = { opened = true }))
+
+        composeRule.onNodeWithTag("settings-backup").performScrollTo().performClick()
+
+        assertTrue(opened)
     }
 
     private fun setContent(

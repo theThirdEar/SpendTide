@@ -3,6 +3,7 @@ package com.spendtide.app.core
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.Year
 import java.time.YearMonth
 import java.time.ZoneId
 
@@ -20,6 +21,20 @@ object DateRanges {
         val end =
             month
                 .plusMonths(1)
+                .atDay(1)
+                .atStartOfDay(zone)
+                .toInstant()
+        return InstantRange(start, end)
+    }
+
+    fun year(
+        year: Year,
+        zone: ZoneId,
+    ): InstantRange {
+        val start = year.atDay(1).atStartOfDay(zone).toInstant()
+        val end =
+            year
+                .plusYears(1)
                 .atDay(1)
                 .atStartOfDay(zone)
                 .toInstant()

@@ -5,6 +5,11 @@ import com.spendtide.app.domain.category.DefaultCategories
 import java.time.Instant
 import java.util.UUID
 
+private const val REASON_NAME_DUPLICATE = "分类名称与现有或内置分类重复"
+private const val REASON_TYPE_MISMATCH = "分类类型与已匹配分类不一致"
+private const val REASON_IDENTITY_CONFLICT = "分类身份与已匹配分类不一致"
+private const val REASON_DUPLICATE_ID = "同一分类 ID 内容不一致"
+
 internal data class CategoryDraft(
     val sourceIndex: Int,
     val sourceId: String?,
@@ -48,11 +53,10 @@ internal object CategoryPlanner {
     private sealed interface Classification {
         data object New : Classification
 
-        data object NameCollision : Classification
-
-        data object TypeMismatch : Classification
-
-        data object IdentityConflict : Classification
+        data class Conflict(
+            val kind: CategoryConflictKind,
+            val reason: String,
+        ) : Classification
 
         data class Merge(
             val candidate: LedgerCategory,
@@ -71,11 +75,10 @@ internal object CategoryPlanner {
         val blocked = (parse.illegalSourceIds + preprocessed.blockedSourceIds).toMutableSet()
         val resolvedById = mutableMapOf<String, LedgerCategory>()
         val resolvedByIndex = mutableMapOf<Int, LedgerCategory>()
-
         for (draft in preprocessed.kept) {
             when (val classification = classify(draft, pool)) {
-                Classification.NameCollision -> {
-                    conflicts += categoryConflict(draft, "分类名称与现有或内置分类重复")
+                is Classification.Conflict -> {
+                    conflicts += draft.conflict(classification.kind, classification.reason)
                     blocked.addAll(listOfNotNull(draft.sourceId))
                 }
 
@@ -85,16 +88,6 @@ internal object CategoryPlanner {
                     pool += created.second
                     draft.sourceId?.let { resolvedById[it] = created.second }
                     resolvedByIndex[draft.sourceIndex] = created.second
-                }
-
-                Classification.TypeMismatch -> {
-                    conflicts += categoryConflict(draft, "分类类型与已匹配分类不一致")
-                    blocked.addAll(listOfNotNull(draft.sourceId))
-                }
-
-                Classification.IdentityConflict -> {
-                    conflicts += categoryConflict(draft, "分类身份与已匹配分类不一致")
-                    blocked.addAll(listOfNotNull(draft.sourceId))
                 }
 
                 is Classification.Merge -> {
@@ -109,7 +102,6 @@ internal object CategoryPlanner {
                 }
             }
         }
-
         return CategoryPlanResult(
             preview =
                 CategoryPreview(
@@ -154,7 +146,8 @@ internal object CategoryPlanner {
             } else {
                 blocked += sourceId
                 group.forEach { draft ->
-                    conflicts += categoryConflict(draft, "同一分类 ID 内容不一致")
+                    conflicts +=
+                        draft.conflict(CategoryConflictKind.DUPLICATE_ID_CONTENT, REASON_DUPLICATE_ID)
                 }
             }
         }
@@ -169,9 +162,15 @@ internal object CategoryPlanner {
             if (group.size <= 1) return@forEach
             val indexes = group.mapTo(mutableSetOf()) { it.sourceIndex }
             afterIds.removeAll { it.sourceIndex in indexes }
+            val legacyReason = "legacyUniqueName 在文件内重复：$legacyName"
             group.forEach { draft ->
                 draft.sourceId?.let { blocked += it }
-                conflicts += categoryConflict(draft, "legacyUniqueName 在文件内重复：$legacyName")
+                conflicts +=
+                    draft.conflict(
+                        CategoryConflictKind.LEGACY_UNIQUE_NAME_DUPLICATE,
+                        legacyReason,
+                        legacyName,
+                    )
             }
         }
 
@@ -211,18 +210,27 @@ internal object CategoryPlanner {
         return when {
             candidate == null -> {
                 if (hasNameCollision(draft, pool)) {
-                    Classification.NameCollision
+                    Classification.Conflict(
+                        CategoryConflictKind.NAME_DUPLICATE,
+                        REASON_NAME_DUPLICATE,
+                    )
                 } else {
                     Classification.New
                 }
             }
 
             candidate.type != draft.type -> {
-                Classification.TypeMismatch
+                Classification.Conflict(
+                    CategoryConflictKind.TYPE_MISMATCH,
+                    REASON_TYPE_MISMATCH,
+                )
             }
 
             draft.builtinKey != null && candidate.builtinKey != draft.builtinKey -> {
-                Classification.IdentityConflict
+                Classification.Conflict(
+                    CategoryConflictKind.IDENTITY_CONFLICT,
+                    REASON_IDENTITY_CONFLICT,
+                )
             }
 
             else -> {
@@ -331,10 +339,18 @@ internal object CategoryPlanner {
         return result
     }
 
-    private fun categoryConflict(
-        draft: CategoryDraft,
+    private fun CategoryDraft.conflict(
+        kind: CategoryConflictKind,
         reason: String,
-    ): CategoryConflict = CategoryConflict(draft.sourceIndex, draft.sourceId, reason)
+        detail: String? = null,
+    ): CategoryConflict =
+        CategoryConflict(
+            sourceIndex = sourceIndex,
+            sourceId = sourceId,
+            reason = reason,
+            kind = kind,
+            detail = detail,
+        )
 }
 
 private fun visibleNames(category: LedgerCategory): Set<String> {

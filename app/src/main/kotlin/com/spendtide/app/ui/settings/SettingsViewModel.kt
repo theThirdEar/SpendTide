@@ -3,6 +3,7 @@ package com.spendtide.app.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spendtide.app.core.Money
+import com.spendtide.app.domain.preferences.ThemeMode
 import com.spendtide.app.domain.preferences.UserPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,8 @@ internal class SettingsViewModel
                     monthlyBudgetMinor = preferences.monthlyBudgetMinor,
                     hideMoney = preferences.hideMoney,
                     revealMoney = preferences.hideMoney && localState.revealMoney,
+                    themeMode = preferences.themeMode,
+                    dynamicColor = preferences.dynamicColor,
                     isLoading = false,
                 )
             }.stateIn(
@@ -76,6 +79,18 @@ internal class SettingsViewModel
         fun toggleRevealMoney() {
             if (!uiState.value.hideMoney) return
             local.update { it.copy(revealMoney = !it.revealMoney) }
+        }
+
+        fun setThemeMode(mode: ThemeMode) {
+            viewModelScope.launch {
+                userPreferencesRepository.setThemeMode(mode)
+            }
+        }
+
+        fun setDynamicColor(value: Boolean) {
+            viewModelScope.launch {
+                userPreferencesRepository.setDynamicColor(value)
+            }
         }
 
         private data class LocalState(

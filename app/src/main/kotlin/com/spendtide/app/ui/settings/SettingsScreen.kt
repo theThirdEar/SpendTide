@@ -2,7 +2,11 @@
 
 package com.spendtide.app.ui.settings
 
+import android.os.Build
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.spendtide.app.R
 import com.spendtide.app.core.Money
+import com.spendtide.app.domain.preferences.ThemeMode
 import com.spendtide.app.ui.components.MoneyText
 import com.spendtide.app.ui.icons.SpendTideIcons
 
@@ -61,6 +67,29 @@ internal fun SettingsScreen(
         )
         Spacer(Modifier.height(12.dp))
         SettingsHideMoneyRow(state = state, actions = actions)
+        SettingsSectionTitle(stringResource(R.string.settings_section_appearance))
+        SettingsAppearanceCard(state = state, actions = actions)
+        SettingsSectionTitle(stringResource(R.string.settings_section_data))
+        SettingsNavigationRow(
+            titleRes = R.string.settings_categories,
+            noteRes = R.string.settings_categories_note,
+            onClick = actions.onOpenCategories,
+            modifier = Modifier.testTag("settings-categories"),
+        )
+        Spacer(Modifier.height(8.dp))
+        SettingsNavigationRow(
+            titleRes = R.string.settings_backup,
+            noteRes = R.string.settings_backup_note,
+            onClick = actions.onOpenBackup,
+            modifier = Modifier.testTag("settings-backup"),
+        )
+        SettingsSectionTitle(stringResource(R.string.settings_section_about))
+        SettingsNavigationRow(
+            titleRes = R.string.settings_about,
+            noteRes = R.string.settings_about_note,
+            onClick = actions.onOpenAbout,
+            modifier = Modifier.testTag("settings-about"),
+        )
     }
     if (budgetDialogOpen) {
         SettingsBudgetDialog(
@@ -71,6 +100,141 @@ internal fun SettingsScreen(
                 budgetDialogOpen = false
             },
         )
+    }
+}
+
+@Composable
+private fun SettingsSectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+private fun SettingsAppearanceCard(
+    state: SettingsUiState,
+    actions: SettingsActions,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().testTag("settings-appearance"),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.settings_theme),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(Modifier.height(8.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                ThemeMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = state.themeMode == mode,
+                        onClick = { actions.onThemeModeChanged(mode) },
+                        label = { Text(stringResource(themeModeLabel(mode))) },
+                        modifier = Modifier.testTag("settings-theme-${mode.name.lowercase()}"),
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            SettingsDynamicColorRow(state = state, actions = actions)
+        }
+    }
+}
+
+private fun themeModeLabel(mode: ThemeMode): Int =
+    when (mode) {
+        ThemeMode.SYSTEM -> R.string.settings_theme_system
+        ThemeMode.LIGHT -> R.string.settings_theme_light
+        ThemeMode.DARK -> R.string.settings_theme_dark
+    }
+
+@Composable
+private fun SettingsDynamicColorRow(
+    state: SettingsUiState,
+    actions: SettingsActions,
+) {
+    val supported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = state.dynamicColor,
+                    enabled = supported,
+                    role = Role.Switch,
+                    onValueChange = actions.onDynamicColorChanged,
+                ).testTag("settings-dynamic-color")
+                .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.settings_dynamic_color),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text =
+                    stringResource(
+                        if (supported) {
+                            R.string.settings_dynamic_color_note
+                        } else {
+                            R.string.settings_dynamic_color_unsupported
+                        },
+                    ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = state.dynamicColor,
+            onCheckedChange = null,
+            enabled = supported,
+        )
+    }
+}
+
+@Composable
+private fun SettingsNavigationRow(
+    @StringRes titleRes: Int,
+    @StringRes noteRes: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(titleRes),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(noteRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                imageVector = SpendTideIcons.chevronRight,
+                contentDescription = null,
+            )
+        }
     }
 }
 

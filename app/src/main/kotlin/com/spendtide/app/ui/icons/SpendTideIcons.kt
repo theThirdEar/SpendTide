@@ -217,6 +217,16 @@ internal object SpendTideIcons {
             lineTo(19f, 8f)
         }
     }
+    val more: ImageVector by lazy {
+        strokeIcon("more", strokeWidth = 3f) {
+            moveTo(6f, 12f)
+            lineTo(6.1f, 12f)
+            moveTo(12f, 12f)
+            lineTo(12.1f, 12f)
+            moveTo(18f, 12f)
+            lineTo(18.1f, 12f)
+        }
+    }
 
     private fun strokeIcon(
         name: String,

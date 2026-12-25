@@ -81,7 +81,18 @@ data class CategoryConflict(
     val sourceIndex: Int?,
     val sourceId: String?,
     val reason: String,
+    val kind: CategoryConflictKind = CategoryConflictKind.OTHER,
+    val detail: String? = null,
 )
+
+enum class CategoryConflictKind {
+    NAME_DUPLICATE,
+    TYPE_MISMATCH,
+    IDENTITY_CONFLICT,
+    DUPLICATE_ID_CONTENT,
+    LEGACY_UNIQUE_NAME_DUPLICATE,
+    OTHER,
+}
 
 data class RowIssue(
     val rowIndex: Int,

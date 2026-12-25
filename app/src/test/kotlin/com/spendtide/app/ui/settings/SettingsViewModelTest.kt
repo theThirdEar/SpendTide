@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.spendtide.app.core.Money
+import com.spendtide.app.domain.preferences.ThemeMode
 import com.spendtide.app.domain.preferences.UserPreferences
 import com.spendtide.app.testutil.FakeUserPreferencesRepository
 import com.spendtide.app.testutil.MainDispatcherRule
@@ -93,6 +94,29 @@ class SettingsViewModelTest {
                 awaitState { !it.hideMoney && !it.revealMoney }
                 viewModel.setHideMoney(true)
                 assertFalse(awaitState { it.hideMoney && !it.revealMoney }.revealMoney)
+                cancelAndIgnoreRemainingEvents()
+            }
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun loadsAndPersistsAppearancePreferences() =
+        runTest {
+            val preferences =
+                FakeUserPreferencesRepository(
+                    UserPreferences(themeMode = ThemeMode.LIGHT, dynamicColor = true),
+                )
+            val viewModel = SettingsViewModel(preferences)
+
+            viewModel.uiState.test {
+                val state = awaitState { !it.isLoading }
+                assertEquals(ThemeMode.LIGHT, state.themeMode)
+                assertTrue(state.dynamicColor)
+
+                viewModel.setThemeMode(ThemeMode.DARK)
+                awaitState { it.themeMode == ThemeMode.DARK }
+                viewModel.setDynamicColor(false)
+                assertFalse(awaitState { !it.dynamicColor }.dynamicColor)
                 cancelAndIgnoreRemainingEvents()
             }
             viewModel.viewModelScope.cancel()

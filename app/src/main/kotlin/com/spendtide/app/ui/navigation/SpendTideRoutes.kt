@@ -23,3 +23,12 @@ data class RecordDetailRoute(
 
 @Serializable
 data object SearchRoute
+
+@Serializable
+data object AboutRoute
+
+@Serializable
+data object CategoriesRoute
+
+@Serializable
+data object BackupRoute

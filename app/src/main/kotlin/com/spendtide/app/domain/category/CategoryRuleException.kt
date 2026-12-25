@@ -8,6 +8,7 @@ enum class CategoryRuleError {
     PROTECTED,
     IN_USE,
     SORT_ORDER_LIMIT,
+    INVALID_ORDER,
 }
 
 class CategoryRuleException(

@@ -218,6 +218,97 @@ class CategoryRepositoryTest {
         }
     }
 
+    @Test
+    fun reorderActiveCategoriesUsesProvidedOrderAndLeavesOtherTypesAndArchivedUntouched() {
+        runBlocking {
+            val archived = categoryByKey("CanYin")
+            repository.archive(archived.id)
+            val incomeBefore =
+                repository
+                    .getAll()
+                    .filter { it.type == CategoryType.INCOME }
+                    .map { it.id to it.sortOrder }
+            val activeBefore =
+                repository
+                    .getAll()
+                    .filter { it.type == CategoryType.EXPENSE && it.archivedAt == null }
+                    .sortedWith(compareBy({ it.sortOrder }, { it.id }))
+            val reversedIds = activeBefore.reversed().map { it.id }
+            clock.current = Instant.parse("2026-12-24T02:00:00Z")
+
+            repository.reorder(CategoryType.EXPENSE, reversedIds)
+
+            val activeAfter =
+                repository
+                    .getAll()
+                    .filter { it.type == CategoryType.EXPENSE && it.archivedAt == null }
+                    .sortedWith(compareBy({ it.sortOrder }, { it.id }))
+            assertEquals(reversedIds, activeAfter.map { it.id })
+            assertEquals((0 until activeBefore.size).toList(), activeAfter.map { it.sortOrder })
+            assertEquals(archived.sortOrder, repository.getById(archived.id)?.sortOrder)
+            assertEquals(
+                incomeBefore,
+                repository
+                    .getAll()
+                    .filter { it.type == CategoryType.INCOME }
+                    .map { it.id to it.sortOrder },
+            )
+            assertEquals(clock.instant(), repository.getById(reversedIds.first())?.updatedAt)
+        }
+    }
+
+    @Test
+    fun restoringArchivedCategoryAppendsItAfterReorderedActiveCategories() {
+        runBlocking {
+            val archived = categoryByKey("CanYin")
+            repository.archive(archived.id)
+            val active =
+                repository
+                    .getAll()
+                    .filter { it.type == CategoryType.EXPENSE && it.archivedAt == null }
+                    .sortedWith(compareBy({ it.sortOrder }, { it.id }))
+            val reversedIds = active.reversed().map { it.id }
+            repository.reorder(CategoryType.EXPENSE, reversedIds)
+
+            val restored = repository.restore(archived.id)
+
+            assertEquals(active.size, restored.sortOrder)
+            val activeAfter =
+                repository
+                    .getAll()
+                    .filter { it.type == CategoryType.EXPENSE && it.archivedAt == null }
+                    .sortedWith(compareBy({ it.sortOrder }, { it.id }))
+            assertEquals(restored.id, activeAfter.last().id)
+        }
+    }
+
+    @Test
+    fun reorderRejectsMissingDuplicateArchivedOrOtherTypeIds() {
+        runBlocking {
+            val active =
+                repository
+                    .getAll()
+                    .filter { it.type == CategoryType.EXPENSE && it.archivedAt == null }
+                    .map { it.id }
+            val income = categoryByKey("XinZi")
+            val archived = categoryByKey("CanYin")
+            repository.archive(archived.id)
+
+            assertRule(CategoryRuleError.INVALID_ORDER) {
+                repository.reorder(CategoryType.EXPENSE, active.dropLast(1))
+            }
+            assertRule(CategoryRuleError.INVALID_ORDER) {
+                repository.reorder(CategoryType.EXPENSE, active + active.first())
+            }
+            assertRule(CategoryRuleError.INVALID_ORDER) {
+                repository.reorder(CategoryType.EXPENSE, active.dropLast(1) + archived.id)
+            }
+            assertRule(CategoryRuleError.INVALID_ORDER) {
+                repository.reorder(CategoryType.EXPENSE, active.dropLast(1) + income.id)
+            }
+        }
+    }
+
     private suspend fun categoryByKey(key: String): LedgerCategory = repository.getAll().first { it.builtinKey == key }
 
     private suspend fun insertRecord(category: LedgerCategory) {

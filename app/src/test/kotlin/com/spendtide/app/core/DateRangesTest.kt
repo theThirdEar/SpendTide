@@ -6,6 +6,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.Year
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -48,5 +49,13 @@ class DateRangesTest {
 
         assertEquals(LocalDate.of(2026, 12, 25), DateRanges.today(clock, ZoneId.of("Asia/Shanghai")))
         assertEquals(LocalDate.of(2026, 12, 24), DateRanges.today(clock, ZoneOffset.UTC))
+    }
+
+    @Test
+    fun yearRangeIsHalfOpenAndHonorsTheZone() {
+        val range = DateRanges.year(Year.of(2026), ZoneId.of("Asia/Shanghai"))
+
+        assertEquals(Instant.parse("2025-12-31T16:00:00Z"), range.startInclusive)
+        assertEquals(Instant.parse("2026-12-31T16:00:00Z"), range.endExclusive)
     }
 }

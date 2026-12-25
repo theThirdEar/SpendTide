@@ -1,8 +1,10 @@
 # Screenshots
 
-This directory contains 20 golden screenshots:
+This directory contains 48 golden screenshots:
 
-- 5 screens: Bills, Record editor, Detail, Search, Settings.
+- 12 screens: Bills, Record editor, Detail, Search, Settings, Categories,
+  Statistics (monthly view), Statistics (hidden amounts), About,
+  Import & export, SpendTide v1 import preview, and Mine migration preview.
 - 2 locales: `zh` (Simplified Chinese) and `en` (English).
 - 2 themes: light and dark.
 

@@ -16,6 +16,11 @@ internal fun formatMonthTitle(
     return DateTimeFormatter.ofPattern(pattern, locale).format(month)
 }
 
+internal fun formatYearTitle(
+    year: Int,
+    locale: Locale,
+): String = if (locale.language == "zh") "${year}年" else year.toString()
+
 internal fun formatDayTitle(
     date: LocalDate,
     locale: Locale,

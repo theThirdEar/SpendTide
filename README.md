@@ -4,9 +4,9 @@
 
 A local-first, offline Android expense tracker built with Kotlin and Jetpack Compose.
 
-> **Project status:** Early MVP (Stage 3 snapshot), initial preview release **v0.1.0**, under active development. Core expense tracking, budgets, search, and privacy controls are implemented. Category management, statistics, import/export, additional settings, and an app icon are planned and not yet implemented.
+> **Project status:** Stage 4 development snapshot (unreleased), under active development. Core expense tracking, category management, statistics, budgets, search, backup import/export, additional settings, and privacy controls are implemented. The initial preview release **v0.1.0** contains an earlier Stage 3 snapshot.
 
-The first preview is tagged `v0.1.0` and contains source and documentation only; no prebuilt APK is attached.
+The first preview is tagged `v0.1.0` and contains source and documentation only; no prebuilt APK is attached. The current `main` line includes unreleased Stage 4 changes that are not part of that tag.
 
 ## Preview
 
@@ -19,9 +19,17 @@ The first preview is tagged `v0.1.0` and contains source and documentation only;
     <td align="center"><img src="docs/screenshots/zh/search-light.png" width="260" alt="Search screen in the light theme"><br><sub>Search — light, Chinese</sub></td>
     <td align="center"><img src="docs/screenshots/zh/settings-dark.png" width="260" alt="Settings screen in the dark theme"><br><sub>Settings — dark, Chinese</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/zh/categories-light.png" width="260" alt="Category management in the light theme"><br><sub>Categories — light, Chinese</sub></td>
+    <td align="center"><img src="docs/screenshots/zh/stats-month-expense-light.png" width="260" alt="Monthly statistics in the light theme"><br><sub>Statistics — light, Chinese</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/zh/backup-preview-light.png" width="260" alt="SpendTide backup import preview in the light theme"><br><sub>Backup preview — light, Chinese</sub></td>
+    <td align="center"><img src="docs/screenshots/en/backup-mine-preview-light.png" width="260" alt="Mine backup migration preview in the light theme"><br><sub>Mine preview — light, English</sub></td>
+  </tr>
 </table>
 
-All 20 screenshots (5 screens × English/Simplified Chinese × light/dark) are in [docs/screenshots](docs/screenshots/).
+All 48 screenshots (12 screens × English/Simplified Chinese × light/dark) are in [docs/screenshots](docs/screenshots/).
 
 ### Interaction previews
 
@@ -29,8 +37,13 @@ All 20 screenshots (5 screens × English/Simplified Chinese × light/dark) are i
   <img src="docs/animations/bills-hide-reveal-month.gif" width="250" alt="Bills: hide amounts, temporarily reveal, switch month, return to the current month">
   <img src="docs/animations/editor-keypad-validation-type.gif" width="250" alt="New record: empty-amount validation, keypad input, switch to income, choose salary category">
 </p>
+<p align="center">
+  <img src="docs/animations/categories-reorder-archive.gif" width="230" alt="Categories: reorder, archive, and restore">
+  <img src="docs/animations/stats-month-year-type.gif" width="230" alt="Statistics: switch type and period, inspect trends">
+  <img src="docs/animations/backup-mine-import-export.gif" width="230" alt="Mine backup preview, import confirmation, and export">
+</p>
 
-These GIFs are step-state animations generated from Robolectric + Compose interactions. They are not real-device recordings, and their captions are in Simplified Chinese. Details are in [docs/animations](docs/animations/).
+These GIFs are step-state animations generated from Robolectric + Compose interactions with real ViewModels and test fixtures. They are not real-device recordings, and their captions are in Simplified Chinese. The backup example uses test operations and does not open the system document picker. Details are in [docs/animations](docs/animations/).
 
 ## Features
 
@@ -40,8 +53,11 @@ These GIFs are step-state animations generated from Robolectric + Compose intera
 - **Monthly budget** with remaining budget calculated as budget minus the selected month's expenses.
 - **Search** across notes and current category display names, with locally stored recent searches.
 - **Edit and delete** records, with confirmation before deletion.
+- **Category management**: expense/income tabs, drag reordering plus accessible up/down controls, create, rename, icon changes, archive/restore, and delete rules. Built-in names localize; custom names stay unchanged.
+- **Statistics**: month/year and expense/income switching, totals, record counts, category donut chart and ranking, daily/monthly trends, text summaries, accessibility descriptions, and a hidden-amount privacy mode.
+- **Import and export**: Mine legacy migration and SpendTide v1 backup import/export through Android's Storage Access Framework. Previews report new, merged, conflicting, and illegal category rows, record duplicates and conflicts, note truncation, and multiple account IDs. Imports do not overwrite existing data. Exports warn that backups are plaintext and write through a temporary file. Mine imports leave the current budget unchanged.
+- **Theme and settings**: system/light/dark theme, Material You dynamic color on Android 12+, monthly budget, hidden amounts, category management, import/export, and about/privacy/license information.
 - **Privacy controls**: hide all amounts and temporarily reveal them. The temporary reveal state is not persisted across process recreation.
-- **Settings** for the monthly budget and hidden amounts.
 - **English and Simplified Chinese** resources, with light/dark UI following the system theme.
 - **Local-first storage** using Room and Preferences DataStore.
 - **No accounts, no ads, no analytics, and no network access.** The app declares no runtime permissions and has no `INTERNET` permission.
@@ -54,6 +70,7 @@ SpendTide is designed to work without an account and without a network connectio
 - Android backup is disabled (`android:allowBackup="false"`).
 - The manifest declares no runtime permissions and no `INTERNET` permission.
 - Amount visibility can be hidden globally. Temporary reveal state is deliberately not restored after process recreation.
+- Backups are unencrypted JSON files stored only in the location you choose through the system document picker. Protect them accordingly.
 
 The app is not a substitute for device-level security; protect access to your unlocked device and backups.
 
@@ -113,7 +130,7 @@ The [quality-gate workflow](.github/workflows/ci.yml) runs on pushes to `main` a
 
 ### Screenshot baselines
 
-Roborazzi writes and verifies the 20 PNG files in [docs/screenshots](docs/screenshots/). Use `:app:recordRoborazziDebug` when intentionally updating them, and review the diff before committing. The CI workflow currently does not run image comparison because rendered text depends on the host font stack; run `verifyRoborazziDebug` locally in a consistent environment when changing UI.
+Roborazzi writes and verifies the 48 PNG files in [docs/screenshots](docs/screenshots/). Use `:app:recordRoborazziDebug` when intentionally updating them, and review the diff before committing. The CI workflow currently does not run image comparison because rendered text depends on the host font stack; run `verifyRoborazziDebug` locally in a consistent environment when changing UI.
 
 ## Status and roadmap
 
@@ -125,16 +142,16 @@ Implemented in this snapshot:
 - Search with recent searches.
 - Global hidden amounts with temporary reveal.
 - Monthly budget and hide-amount settings.
+- Category management with reordering, archive/restore, and localized built-in names.
+- Monthly/yearly statistics with category charts, rankings, and trends.
+- Mine legacy migration plus SpendTide v1 backup import/export.
+- Theme selection, Android 12+ dynamic color, and about/privacy/license information.
 - English/Simplified Chinese and system light/dark appearance.
 
 Planned, not implemented yet:
 
-- User-managed categories.
-- Statistics and charts.
-- Import/export UI.
-- Additional settings and appearance options.
 - App icon.
-- Legacy data migration.
+- Final visual/accessibility polish and release packaging.
 
 ## Contributing
 

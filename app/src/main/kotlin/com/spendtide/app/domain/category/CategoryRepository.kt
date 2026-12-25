@@ -31,4 +31,9 @@ interface CategoryRepository {
     suspend fun restore(id: String): LedgerCategory
 
     suspend fun delete(id: String)
+
+    suspend fun reorder(
+        type: CategoryType,
+        orderedIds: List<String>,
+    )
 }
