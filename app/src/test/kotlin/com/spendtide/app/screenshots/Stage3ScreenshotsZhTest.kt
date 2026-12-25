@@ -1,0 +1,14 @@
+package com.spendtide.app.screenshots
+
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "zh-rCN-w360dp-h800dp-xhdpi")
+internal class Stage3ScreenshotsZhTest : Stage3ScreenshotTestBase() {
+    override val localeFolder: String = "zh"
+    override val english: Boolean = false
+}

@@ -1,0 +1,77 @@
+{
+  "format": "spendtide-backup",
+  "formatVersion": 1,
+  "exportedAt": "2026-12-20T10:15:30+08:00",
+  "appVersion": "1.0.0",
+  "currency": "CNY",
+  "monthlyBudgetMinor": 1234567,
+  "futureTopLevelField": "ignored",
+  "categories": [
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "builtinKey": "CanYin",
+      "name": null,
+      "iconKey": "food",
+      "type": "EXPENSE",
+      "sortOrder": 1,
+      "isSystem": false,
+      "archivedAt": null,
+      "legacyUniqueName": "CanYin",
+      "futureCategoryField": {"ignored": true}
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000001",
+      "builtinKey": null,
+      "name": "咖啡",
+      "iconKey": "other",
+      "type": "EXPENSE",
+      "sortOrder": 100,
+      "archivedAt": null,
+      "legacyUniqueName": "Coffee"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000018",
+      "builtinKey": "XinZi",
+      "name": null,
+      "iconKey": "salary",
+      "type": "INCOME",
+      "sortOrder": 17,
+      "isSystem": false,
+      "legacyUniqueName": "XinZi"
+    }
+  ],
+  "records": [
+    {
+      "id": "33333333-3333-4333-8333-000000000001",
+      "categoryId": "00000000-0000-4000-8000-000000000002",
+      "type": "EXPENSE",
+      "amountMinor": 12345,
+      "note": "午饭",
+      "occurredAt": "2026-12-20T12:30:00+08:00",
+      "createdAt": "2026-12-20T12:31:00+08:00",
+      "updatedAt": "2026-12-20T12:31:00+08:00",
+      "externalRef": "v1-ref-1",
+      "futureRecordField": 42
+    },
+    {
+      "id": "33333333-3333-4333-8333-000000000002",
+      "categoryId": "22222222-2222-4222-8222-000000000001",
+      "type": "EXPENSE",
+      "amountMinor": 500,
+      "occurredAt": "2026-12-21T00:00:00Z",
+      "createdAt": "2026-12-21T00:01:00Z",
+      "updatedAt": "2026-12-21T00:01:00Z"
+    },
+    {
+      "id": "33333333-3333-4333-8333-000000000003",
+      "categoryId": "00000000-0000-4000-8000-000000000018",
+      "type": "INCOME",
+      "amountMinor": 1000000,
+      "note": "工资",
+      "occurredAt": "2026-12-21T08:00:00Z",
+      "createdAt": "2026-12-21T08:01:00Z",
+      "updatedAt": "2026-12-21T08:01:00Z",
+      "externalRef": null
+    }
+  ]
+}
