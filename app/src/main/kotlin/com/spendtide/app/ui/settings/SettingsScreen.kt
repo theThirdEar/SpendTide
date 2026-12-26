@@ -13,9 +13,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -39,8 +40,10 @@ import androidx.compose.ui.unit.dp
 import com.spendtide.app.R
 import com.spendtide.app.core.Money
 import com.spendtide.app.domain.preferences.ThemeMode
+import com.spendtide.app.ui.components.IconTile
 import com.spendtide.app.ui.components.MoneyText
 import com.spendtide.app.ui.icons.SpendTideIcons
+import com.spendtide.app.ui.theme.SpendTideShapes
 
 @Composable
 internal fun SettingsScreen(
@@ -73,6 +76,7 @@ internal fun SettingsScreen(
         SettingsNavigationRow(
             titleRes = R.string.settings_categories,
             noteRes = R.string.settings_categories_note,
+            icon = SpendTideIcons.category,
             onClick = actions.onOpenCategories,
             modifier = Modifier.testTag("settings-categories"),
         )
@@ -80,6 +84,7 @@ internal fun SettingsScreen(
         SettingsNavigationRow(
             titleRes = R.string.settings_backup,
             noteRes = R.string.settings_backup_note,
+            icon = SpendTideIcons.transfer,
             onClick = actions.onOpenBackup,
             modifier = Modifier.testTag("settings-backup"),
         )
@@ -87,6 +92,7 @@ internal fun SettingsScreen(
         SettingsNavigationRow(
             titleRes = R.string.settings_about,
             noteRes = R.string.settings_about_note,
+            icon = SpendTideIcons.info,
             onClick = actions.onOpenAbout,
             modifier = Modifier.testTag("settings-about"),
         )
@@ -120,7 +126,7 @@ private fun SettingsAppearanceCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("settings-appearance"),
-        shape = RoundedCornerShape(24.dp),
+        shape = SpendTideShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -205,19 +211,22 @@ private fun SettingsDynamicColorRow(
 private fun SettingsNavigationRow(
     @StringRes titleRes: Int,
     @StringRes noteRes: Int,
+    icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = SpendTideShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            IconTile(icon = icon)
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(titleRes),
@@ -233,6 +242,7 @@ private fun SettingsNavigationRow(
             Icon(
                 imageVector = SpendTideIcons.chevronRight,
                 contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -249,11 +259,13 @@ private fun SettingsBudgetCard(
     Surface(
         onClick = onOpenBudget,
         modifier = Modifier.fillMaxWidth().testTag("settings-budget"),
-        shape = RoundedCornerShape(24.dp),
+        shape = SpendTideShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                IconTile(icon = SpendTideIcons.wallet)
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.settings_budget),
@@ -321,33 +333,41 @@ private fun SettingsHideMoneyRow(
     state: SettingsUiState,
     actions: SettingsActions,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .toggleable(
-                    value = state.hideMoney,
-                    role = Role.Switch,
-                    onValueChange = actions.onHideMoneyChanged,
-                ).testTag("settings-hide-money")
-                .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = SpendTideShapes.card,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.settings_hide_money),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.settings_hide_money_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = state.hideMoney,
+                        role = Role.Switch,
+                        onValueChange = actions.onHideMoneyChanged,
+                    ).testTag("settings-hide-money")
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconTile(icon = SpendTideIcons.visibility)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.settings_hide_money),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.settings_hide_money_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = state.hideMoney,
+                onCheckedChange = null,
             )
         }
-        Switch(
-            checked = state.hideMoney,
-            onCheckedChange = null,
-        )
     }
 }

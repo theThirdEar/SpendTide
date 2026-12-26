@@ -1,6 +1,13 @@
 package com.spendtide.app.data.backup
 
 import android.app.Application
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.provider.OpenableColumns
 import com.spendtide.app.contract.MineRecordOptions
 import com.spendtide.app.contract.mineBackupJson
 import com.spendtide.app.contract.mineRecordJson
@@ -35,6 +42,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.ByteArrayOutputStream
@@ -114,6 +122,56 @@ class ExportServiceTest {
             val json = target.bytes.toByteArray().toString(Charsets.UTF_8)
             assertExportedJson(json)
             assertExportedJsonRoundTrips(json)
+        }
+    }
+
+    @Test
+    fun safExportUsesTheActualDocumentDisplayName() {
+        runBlocking {
+            seedExportData()
+            val outputFile = File(application.cacheDir, "saf-export-test.json")
+            outputFile.delete()
+            TestExportDocumentProvider.outputFile = outputFile
+            TestExportDocumentProvider.displayName = "picked-by-user.json"
+            Robolectric.setupContentProvider(TestExportDocumentProvider::class.java, "spendtide-export-test")
+
+            val result =
+                exportService.exportToUri(
+                    Uri.parse("content://spendtide-export-test/backup"),
+                )
+
+            assertEquals("picked-by-user.json", result.success().fileName)
+            assertTrue(outputFile.length() > 0)
+            outputFile.delete()
+        }
+    }
+
+    @Test
+    fun safExportFallsBackToTheGeneratedNameWhenDisplayNameQueryFails() {
+        runBlocking {
+            seedExportData()
+            val outputFile = File(application.cacheDir, "saf-export-query-failure.json")
+            outputFile.delete()
+            TestExportDocumentProvider.outputFile = outputFile
+            TestExportDocumentProvider.displayName = "unreadable.json"
+            TestExportDocumentProvider.failQuery = true
+            try {
+                Robolectric.setupContentProvider(
+                    TestExportDocumentProvider::class.java,
+                    "spendtide-export-test",
+                )
+
+                val result =
+                    exportService.exportToUri(
+                        Uri.parse("content://spendtide-export-test/backup"),
+                    )
+
+                assertEquals("spendtide-backup-20261224-080000.json", result.success().fileName)
+                assertTrue(outputFile.length() > 0)
+            } finally {
+                TestExportDocumentProvider.failQuery = false
+                outputFile.delete()
+            }
         }
     }
 
@@ -303,6 +361,62 @@ class ExportServiceTest {
     private fun ExportResult.failure(): ExportResult.Failure {
         val failure = this as? ExportResult.Failure
         return failure ?: error("Expected export failure, got $this")
+    }
+}
+
+private class TestExportDocumentProvider : ContentProvider() {
+    override fun onCreate(): Boolean = true
+
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?,
+    ): Cursor? {
+        if (failQuery) error("display-name query unavailable")
+        return displayName?.let { name ->
+            MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME)).apply {
+                addRow(arrayOf(name))
+            }
+        }
+    }
+
+    override fun getType(uri: Uri): String = "application/json"
+
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri? = null
+
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = 0
+
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = 0
+
+    override fun openFile(
+        uri: Uri,
+        mode: String,
+    ): ParcelFileDescriptor =
+        ParcelFileDescriptor.open(
+            outputFile,
+            ParcelFileDescriptor.MODE_CREATE or
+                ParcelFileDescriptor.MODE_READ_WRITE or
+                ParcelFileDescriptor.MODE_TRUNCATE,
+        )
+
+    companion object {
+        var displayName: String? = null
+        var failQuery: Boolean = false
+        lateinit var outputFile: File
     }
 }
 

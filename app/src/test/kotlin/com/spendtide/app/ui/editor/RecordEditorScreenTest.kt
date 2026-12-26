@@ -1,5 +1,6 @@
 package com.spendtide.app.ui.editor
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -22,6 +23,9 @@ import com.spendtide.app.core.AmountInput
 import com.spendtide.app.core.Money
 import com.spendtide.app.domain.category.CategoryType
 import com.spendtide.app.testutil.ledgerCategory
+import com.spendtide.app.ui.categories.CategoryManagementActions
+import com.spendtide.app.ui.categories.CategoryManagementScreen
+import com.spendtide.app.ui.categories.CategoryManagementUiState
 import com.spendtide.app.ui.theme.SpendTideTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -315,13 +319,107 @@ class RecordEditorScreenTest {
         composeRule.onNodeWithText("编辑账单").assertIsDisplayed()
     }
 
+    @Test
+    fun manageCategoriesEntryOpensCategoryManagementSheetAndKeepsDraft() {
+        setContent(
+            state = baseState,
+            categoryManagementContent = { onClose ->
+                CategoryManagementScreen(
+                    state =
+                        CategoryManagementUiState(
+                            selectedType = CategoryType.EXPENSE,
+                            active = listOf(other, food),
+                            isLoading = false,
+                        ),
+                    actions = CategoryManagementActions(onBack = onClose),
+                )
+            },
+        )
+
+        composeRule.onNodeWithTag("editor-manage-categories").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("分类管理").assertIsDisplayed()
+        composeRule.onNodeWithTag("categories-row-food").assertIsDisplayed()
+        composeRule.onNodeWithTag("categories-add").assertIsDisplayed()
+        composeRule.onNodeWithTag("editor-amount").assertTextEquals("¥12.34")
+        composeRule.onNodeWithTag("editor-note").assertExists()
+        composeRule.onNodeWithTag("editor-date-time").assertExists()
+
+        composeRule.onNodeWithTag("categories-back").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("分类管理").assertDoesNotExist()
+        composeRule.onNodeWithTag("editor-category-food").assertIsSelected()
+        composeRule.onNodeWithTag("editor-amount").assertTextEquals("¥12.34")
+        composeRule.onNodeWithText("午餐").assertIsDisplayed()
+        composeRule.onNodeWithTag("editor-date-time").assertIsDisplayed()
+    }
+
+    @Test
+    fun manageCategoriesEntryStaysAvailableWhenNoCategoryExists() {
+        setContent(baseState.copy(categories = emptyList(), selectedCategoryId = null))
+
+        composeRule.onNodeWithText("暂无可用分类").assertExists()
+        composeRule.onNodeWithTag("editor-manage-categories").assertIsDisplayed()
+        composeRule.onNodeWithText("管理分类").assertIsDisplayed()
+    }
+
+    @Test
+    fun fallbackNoticeIsRenderedWhenSelectionBecomesUnavailable() {
+        setContent(
+            baseState.copy(
+                selectedCategoryId = other.id,
+                categoryNotice = RecordEditorCategoryNotice.FALLBACK,
+            ),
+        )
+
+        composeRule.onNodeWithTag("editor-category-notice").assertIsDisplayed()
+        composeRule.onNodeWithText("原分类已不可用，已切换到其他分类").assertIsDisplayed()
+        composeRule.onNodeWithTag("editor-category-other").assertIsSelected()
+    }
+
+    @Test
+    fun clearedNoticeIsRenderedWhenNoFallbackCategoryExists() {
+        setContent(
+            baseState.copy(
+                categories = emptyList(),
+                selectedCategoryId = null,
+                categoryNotice = RecordEditorCategoryNotice.CLEARED,
+            ),
+        )
+
+        composeRule.onNodeWithTag("editor-category-notice").assertIsDisplayed()
+        composeRule.onNodeWithText("原分类已不可用，请重新选择分类").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w360dp-h800dp")
+    fun englishLocaleLocalizesManageEntryAndCategoryNotice() {
+        setContent(
+            baseState.copy(
+                selectedCategoryId = other.id,
+                categoryNotice = RecordEditorCategoryNotice.FALLBACK,
+            ),
+        )
+
+        composeRule.onNodeWithText("Manage categories").assertIsDisplayed()
+        composeRule.onNodeWithText("Category").assertIsDisplayed()
+        composeRule.onNodeWithText("That category is no longer available. Switched to another one.").assertIsDisplayed()
+    }
+
     private fun setContent(
         state: RecordEditorUiState,
         actions: RecordEditorActions = RecordEditorActions(),
+        categoryManagementContent: @Composable (onClose: () -> Unit) -> Unit = {},
     ) {
         composeRule.setContent {
             SpendTideTheme {
-                RecordEditorScreen(state = state, actions = actions)
+                RecordEditorScreen(
+                    state = state,
+                    actions = actions,
+                    categoryManagementContent = categoryManagementContent,
+                )
             }
         }
     }

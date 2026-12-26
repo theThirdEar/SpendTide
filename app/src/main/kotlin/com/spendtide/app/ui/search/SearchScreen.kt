@@ -8,17 +8,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,28 +30,52 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.spendtide.app.R
+import com.spendtide.app.ui.bills.RecordActionEvent
+import com.spendtide.app.ui.bills.RecordActionSnackbarEffect
 import com.spendtide.app.ui.icons.SpendTideIcons
+import com.spendtide.app.ui.theme.SpendTideShapes
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 @Composable
 internal fun SearchScreen(
     state: SearchUiState,
     actions: SearchActions,
+    events: Flow<RecordActionEvent> = emptyFlow(),
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        SearchTopBar(state = state, actions = actions)
-        if (state.isLoading) {
-            Box(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator()
+    val snackbarHostState = remember { SnackbarHostState() }
+    RecordActionSnackbarEffect(
+        events = events,
+        snackbarHostState = snackbarHostState,
+        onUndoDelete = actions.onUndoDelete,
+    )
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            SearchTopBar(state = state, actions = actions)
+            if (state.isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else {
+                SearchBody(
+                    state = state,
+                    actions = actions,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                )
             }
-        } else {
-            SearchBody(
-                state = state,
-                actions = actions,
-                modifier = Modifier.fillMaxWidth().weight(1f),
-            )
+        }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                    .testTag("search-snackbar"),
+        ) { data ->
+            Snackbar(snackbarData = data, shape = SpendTideShapes.field)
         }
     }
 }
@@ -91,7 +118,7 @@ private fun SearchField(
         onValueChange = actions.onQueryChanged,
         modifier = modifier.testTag("search-input"),
         singleLine = true,
-        shape = RoundedCornerShape(28.dp),
+        shape = SpendTideShapes.row,
         placeholder = { Text(stringResource(R.string.search_placeholder)) },
         leadingIcon = {
             IconButton(onClick = actions.onSearch) {

@@ -275,4 +275,15 @@
     <string name="backup_failure_invalid_top_level_field">备份的顶层字段缺失、类型错误或超出范围。</string>
     <string name="backup_failure_exceeds_limit">备份超过记录或分类数量上限。</string>
     <string name="backup_failure_unknown">无法读取备份文件。</string>
+    <string name="record_action_mark">标记</string>
+    <string name="record_action_unmark">取消标记</string>
+    <string name="record_action_undo">撤销</string>
+    <string name="record_action_marked">已标记</string>
+    <string name="record_deleted_message">已删除这笔账单</string>
+    <string name="record_restore_failed">无法恢复这笔账单</string>
+    <string name="record_actions_more">更多操作</string>
+    <string name="editor_categories_label">分类</string>
+    <string name="editor_categories_manage">管理分类</string>
+    <string name="editor_category_notice_fallback">原分类已不可用，已切换到其他分类</string>
+    <string name="editor_category_notice_cleared">原分类已不可用，请重新选择分类</string>
 </resources>

@@ -8,14 +8,17 @@ import com.spendtide.app.domain.backup.LedgerCategory
 import com.spendtide.app.domain.backup.LedgerRecord
 import com.spendtide.app.domain.category.CategoryType
 import com.spendtide.app.domain.preferences.UserPreferences
+import com.spendtide.app.domain.record.RecordRepository
 import com.spendtide.app.testutil.FakeCategoryRepository
 import com.spendtide.app.testutil.FakeRecordRepository
 import com.spendtide.app.testutil.FakeUserPreferencesRepository
 import com.spendtide.app.testutil.MainDispatcherRule
 import com.spendtide.app.testutil.ledgerCategory
 import com.spendtide.app.testutil.ledgerRecord
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,6 +42,11 @@ class BillsViewModelTest {
     private val zone = ZoneId.of("Asia/Shanghai")
     private val food = ledgerCategory("food", CategoryType.EXPENSE, "CanYin", "food", 1)
     private val salary = ledgerCategory("salary", CategoryType.INCOME, "XinZi", "salary", 17)
+    private val lunch =
+        ledgerRecord("lunch", food.id, CategoryType.EXPENSE, 1_234, "2026-12-24T04:00:00Z").copy(
+            note = "午餐",
+            externalRef = "external-lunch",
+        )
 
     @Test
     fun buildsMonthlySummaryAndCategoriesFromRepositories() =
@@ -213,15 +221,228 @@ class BillsViewModelTest {
             viewModel.viewModelScope.cancel()
         }
 
+    @Test
+    fun toggleMarkedPersistsPreferenceAndExposesMarkedRecordIds() =
+        runTest {
+            val preferences = FakeUserPreferencesRepository()
+            val viewModel =
+                createViewModel(
+                    records = listOf(lunch),
+                    preferences = preferences,
+                )
+
+            viewModel.uiState.test {
+                val initial = awaitState { !it.isLoading }
+                assertTrue(initial.markedRecordIds.isEmpty())
+
+                viewModel.toggleMarked("lunch")
+                val marked = awaitState { it.markedRecordIds == setOf("lunch") }
+                assertEquals(setOf("lunch"), marked.markedRecordIds)
+                assertEquals(setOf("lunch"), preferences.current().markedRecordIds)
+
+                viewModel.toggleMarked("lunch")
+                awaitState { it.markedRecordIds.isEmpty() }
+                assertTrue(preferences.current().markedRecordIds.isEmpty())
+                cancelAndIgnoreRemainingEvents()
+            }
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun deletingRecordRemovesItFromListSummaryAndMarksAndPublishesAnUndoSnapshot() =
+        runTest {
+            val records = FakeRecordRepository(listOf(lunch))
+            val preferences =
+                FakeUserPreferencesRepository(
+                    UserPreferences(markedRecordIds = setOf("lunch", "other")),
+                )
+            val viewModel =
+                createViewModel(
+                    recordRepository = records,
+                    preferences = preferences,
+                )
+
+            viewModel.uiState.test {
+                val initial = awaitState { !it.isLoading }
+                assertEquals(1_234L, initial.monthExpenseMinor)
+                assertEquals(setOf("lunch", "other"), initial.markedRecordIds)
+
+                viewModel.deleteRecord("lunch")
+                val after =
+                    awaitState {
+                        it.dayGroups.isEmpty() &&
+                            it.monthExpenseMinor == 0L &&
+                            it.todayExpenseMinor == 0L &&
+                            it.markedRecordIds == setOf("other")
+                    }
+                assertEquals(0L, after.monthExpenseMinor)
+                assertEquals(setOf("other"), preferences.current().markedRecordIds)
+                assertNull(records.getById("lunch"))
+                cancelAndIgnoreRemainingEvents()
+            }
+
+            val event = viewModel.events.first() as RecordActionEvent.RecordDeleted
+            assertEquals(lunch, event.snapshot.record)
+            assertTrue(event.snapshot.wasMarked)
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun undoRestoresTheExactRecordAndItsMark() =
+        runTest {
+            val records = FakeRecordRepository(listOf(lunch))
+            val preferences =
+                FakeUserPreferencesRepository(
+                    UserPreferences(markedRecordIds = setOf("lunch")),
+                )
+            val viewModel =
+                createViewModel(
+                    recordRepository = records,
+                    preferences = preferences,
+                )
+
+            viewModel.deleteRecord("lunch")
+            val deleted = viewModel.events.first() as RecordActionEvent.RecordDeleted
+
+            viewModel.undoDelete(deleted.snapshot)
+
+            assertEquals(lunch, records.getById("lunch"))
+            assertEquals("external-lunch", records.getById("lunch")?.externalRef)
+            assertEquals(setOf("lunch"), preferences.current().markedRecordIds)
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun undoRestoresAnUnmarkedRecordWithoutMarkingIt() =
+        runTest {
+            val records = FakeRecordRepository(listOf(lunch))
+            val preferences = FakeUserPreferencesRepository()
+            val viewModel =
+                createViewModel(
+                    recordRepository = records,
+                    preferences = preferences,
+                )
+
+            viewModel.deleteRecord("lunch")
+            val deleted = viewModel.events.first() as RecordActionEvent.RecordDeleted
+            assertFalse(deleted.snapshot.wasMarked)
+            assertTrue(preferences.current().markedRecordIds.isEmpty())
+
+            viewModel.undoDelete(deleted.snapshot)
+
+            assertEquals(lunch, records.getById("lunch"))
+            assertTrue(preferences.current().markedRecordIds.isEmpty())
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun undoRequestedImmediatelyAfterDeleteWaitsForTheDeleteAndRestoresEverything() =
+        runTest {
+            val delegate = FakeRecordRepository(listOf(lunch))
+            val gated = GatedDeleteRecordRepository(delegate)
+            val preferences =
+                FakeUserPreferencesRepository(
+                    UserPreferences(markedRecordIds = setOf("lunch")),
+                )
+            val viewModel =
+                createViewModel(
+                    recordRepository = gated,
+                    preferences = preferences,
+                )
+
+            viewModel.deleteRecord("lunch")
+            gated.deleteStarted.await()
+            viewModel.undoDelete(DeletedRecordSnapshot(record = lunch, wasMarked = true))
+            gated.releaseDelete.complete(Unit)
+            mainDispatcherRule.dispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(lunch, delegate.getById("lunch"))
+            assertEquals(setOf("lunch"), preferences.current().markedRecordIds)
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun failedDeleteKeepsTheRecordAndItsMarkAndPublishesDeleteFailed() =
+        runTest {
+            val records =
+                FakeRecordRepository(listOf(lunch)).apply {
+                    deleteFailure = IllegalStateException("delete failed")
+                }
+            val preferences =
+                FakeUserPreferencesRepository(
+                    UserPreferences(markedRecordIds = setOf("lunch")),
+                )
+            val viewModel =
+                createViewModel(
+                    recordRepository = records,
+                    preferences = preferences,
+                )
+
+            viewModel.deleteRecord("lunch")
+
+            assertEquals(RecordActionEvent.DeleteFailed, viewModel.events.first())
+            assertEquals(lunch, records.getById("lunch"))
+            assertEquals(setOf("lunch"), preferences.current().markedRecordIds)
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun failedUndoPublishesUndoFailedAndDoesNotBringBackTheMark() =
+        runTest {
+            val records =
+                FakeRecordRepository(listOf(lunch)).apply {
+                    restoreFailure = IllegalStateException("restore failed")
+                }
+            val preferences =
+                FakeUserPreferencesRepository(
+                    UserPreferences(markedRecordIds = setOf("lunch")),
+                )
+            val viewModel =
+                createViewModel(
+                    recordRepository = records,
+                    preferences = preferences,
+                )
+
+            viewModel.deleteRecord("lunch")
+            val deleted = viewModel.events.first() as RecordActionEvent.RecordDeleted
+            viewModel.undoDelete(deleted.snapshot)
+
+            assertEquals(RecordActionEvent.UndoFailed, viewModel.events.first())
+            assertNull(records.getById("lunch"))
+            assertTrue(preferences.current().markedRecordIds.isEmpty())
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun markingADeletedRecordIsIgnored() =
+        runTest {
+            val records = FakeRecordRepository(listOf(lunch))
+            val preferences = FakeUserPreferencesRepository()
+            val viewModel =
+                createViewModel(
+                    recordRepository = records,
+                    preferences = preferences,
+                )
+
+            viewModel.deleteRecord("lunch")
+            viewModel.events.first()
+            viewModel.toggleMarked("lunch")
+
+            assertTrue(preferences.current().markedRecordIds.isEmpty())
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Suppress("LongParameterList")
     private fun createViewModel(
-        records: List<LedgerRecord>,
+        records: List<LedgerRecord> = emptyList(),
+        recordRepository: RecordRepository? = null,
         categories: List<LedgerCategory> = listOf(food, salary),
         preferences: FakeUserPreferencesRepository = FakeUserPreferencesRepository(),
         savedState: SavedStateHandle = SavedStateHandle(),
         clock: Clock = this.clock,
     ): BillsViewModel =
         BillsViewModel(
-            recordRepository = FakeRecordRepository(records),
+            recordRepository = recordRepository ?: FakeRecordRepository(records),
             categoryRepository = FakeCategoryRepository(categories),
             userPreferencesRepository = preferences,
             clock = clock,
@@ -248,6 +469,19 @@ class BillsViewModelTest {
 
         fun advanceTo(value: Instant) {
             current = value
+        }
+    }
+
+    private class GatedDeleteRecordRepository(
+        private val delegate: RecordRepository,
+    ) : RecordRepository by delegate {
+        val deleteStarted = CompletableDeferred<Unit>()
+        val releaseDelete = CompletableDeferred<Unit>()
+
+        override suspend fun delete(id: String) {
+            deleteStarted.complete(Unit)
+            releaseDelete.await()
+            delegate.delete(id)
         }
     }
 }

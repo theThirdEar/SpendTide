@@ -2,6 +2,7 @@ package com.spendtide.app.data.backup
 
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import com.spendtide.app.core.AppInfo
 import com.spendtide.app.data.local.SpendTideDatabase
 import com.spendtide.app.data.local.toDomain
@@ -12,6 +13,7 @@ import com.spendtide.app.domain.backup.V1ExportValidationException
 import com.spendtide.app.domain.backup.V1ExportValidator
 import com.spendtide.app.domain.preferences.BudgetPreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Clock
@@ -53,8 +55,36 @@ class ExportService
 
         suspend fun exportToUri(uri: Uri): ExportResult {
             val target = ContentResolverBackupExportTarget(context.contentResolver, uri)
-            return exportTo(target)
+            val result = exportTo(target)
+            if (result !is ExportResult.Success) return result
+            return result.copy(fileName = actualDisplayName(uri) ?: result.fileName)
         }
+
+        private suspend fun actualDisplayName(uri: Uri): String? =
+            withContext(Dispatchers.IO) {
+                try {
+                    context.contentResolver
+                        .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                        ?.use { cursor ->
+                            if (!cursor.moveToFirst()) {
+                                null
+                            } else {
+                                val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                                if (column < 0) {
+                                    null
+                                } else {
+                                    cursor.getString(column)?.takeIf { it.isNotBlank() }
+                                }
+                            }
+                        }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    // The export already succeeded; an unreadable provider display name must not
+                    // turn it into a reported failure.
+                    null
+                }
+            }
 
         private suspend fun export(
             target: BackupExportTarget,

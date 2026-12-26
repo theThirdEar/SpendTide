@@ -24,7 +24,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -50,6 +53,7 @@ import com.spendtide.app.domain.category.CategoryType
 import com.spendtide.app.ui.components.CategoryBadge
 import com.spendtide.app.ui.components.categoryDisplayName
 import com.spendtide.app.ui.icons.SpendTideIcons
+import com.spendtide.app.ui.theme.SpendTideShapes
 import kotlin.math.roundToInt
 
 private val CATEGORY_ROW_HEIGHT = 72.dp
@@ -174,7 +178,10 @@ private fun CategoryTopBar(
         modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = actions.onBack) {
+        IconButton(
+            onClick = actions.onBack,
+            modifier = Modifier.testTag("categories-back"),
+        ) {
             Icon(
                 imageVector = SpendTideIcons.arrowBack,
                 contentDescription = stringResource(R.string.action_back),
@@ -182,7 +189,7 @@ private fun CategoryTopBar(
         }
         Text(
             text = stringResource(R.string.categories_title),
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f),
         )
         IconButton(
@@ -412,7 +419,7 @@ private fun CategoryRow(
     ) {
         Surface(
             modifier = Modifier.fillMaxSize().padding(vertical = 4.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = SpendTideShapes.row,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             Row(
@@ -517,35 +524,55 @@ private fun CategoryMenu(
     ) {
         DropdownMenuItem(
             text = { Text(stringResource(R.string.categories_rename)) },
+            leadingIcon = { MenuIcon(SpendTideIcons.edit) },
             onClick = onRename,
         )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.categories_change_icon)) },
+            leadingIcon = { MenuIcon(SpendTideIcons.image) },
             onClick = onChangeIcon,
         )
         if (category.builtinKey != null && category.name != null) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.categories_reset_name)) },
+                leadingIcon = { MenuIcon(SpendTideIcons.refresh) },
                 onClick = onResetName,
             )
         }
         if (active && !category.isSystem) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.categories_archive)) },
+                leadingIcon = { MenuIcon(SpendTideIcons.archive) },
                 onClick = onArchive,
             )
         }
         if (!active) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.categories_restore)) },
+                leadingIcon = { MenuIcon(SpendTideIcons.exportData) },
                 onClick = onRestore,
             )
         }
         if (category.builtinKey == null) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_delete)) },
+                leadingIcon = { MenuIcon(SpendTideIcons.delete) },
+                colors =
+                    MenuDefaults.itemColors(
+                        textColor = MaterialTheme.colorScheme.error,
+                        leadingIconColor = MaterialTheme.colorScheme.error,
+                    ),
                 onClick = onDelete,
             )
         }
     }
+}
+
+@Composable
+private fun MenuIcon(icon: ImageVector) {
+    Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = LocalContentColor.current,
+    )
 }

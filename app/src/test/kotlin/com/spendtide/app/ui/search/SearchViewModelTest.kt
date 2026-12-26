@@ -7,13 +7,16 @@ import com.spendtide.app.domain.backup.LedgerCategory
 import com.spendtide.app.domain.backup.LedgerRecord
 import com.spendtide.app.domain.category.CategoryType
 import com.spendtide.app.domain.preferences.UserPreferences
+import com.spendtide.app.domain.record.RecordRepository
 import com.spendtide.app.testutil.FakeCategoryRepository
 import com.spendtide.app.testutil.FakeRecordRepository
 import com.spendtide.app.testutil.FakeUserPreferencesRepository
 import com.spendtide.app.testutil.MainDispatcherRule
 import com.spendtide.app.testutil.ledgerCategory
 import com.spendtide.app.testutil.ledgerRecord
+import com.spendtide.app.ui.bills.RecordActionEvent
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -110,6 +113,34 @@ class SearchViewModelTest {
                 cancelAndIgnoreRemainingEvents()
             }
             assertEquals(listOf("lunch", "Dinner"), preferences.current().recentSearches)
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun partialQueryShowsMatchesAfterDebounceWithoutRecordingRecentSearch() =
+        runTest {
+            val preferences =
+                FakeUserPreferencesRepository(UserPreferences(recentSearches = listOf("Dinner")))
+            val viewModel =
+                createViewModel(
+                    records = listOf(lunch, dinner),
+                    preferences = preferences,
+                )
+
+            viewModel.uiState.test {
+                awaitState { !it.isLoading }
+                viewModel.onQueryChanged("lun")
+                awaitState { it.query == "lun" && it.results.isEmpty() && it.submittedQuery == null }
+
+                mainDispatcherRule.dispatcher.scheduler.advanceTimeBy(300)
+
+                val liveState = viewModel.uiState.value
+                assertEquals("lun", liveState.query)
+                assertEquals(listOf("lunch"), liveState.results.map { record -> record.id })
+                assertFalse(liveState.isSearching)
+                assertEquals(listOf("Dinner"), preferences.current().recentSearches)
+                cancelAndIgnoreRemainingEvents()
+            }
             viewModel.viewModelScope.cancel()
         }
 
@@ -221,17 +252,146 @@ class SearchViewModelTest {
             viewModel.viewModelScope.cancel()
         }
 
+    @Test
+    fun toggleMarkedPersistsPreferenceAndExposesMarkedRecordIds() =
+        runTest {
+            val preferences = FakeUserPreferencesRepository()
+            val viewModel =
+                createViewModel(
+                    records = listOf(lunch),
+                    preferences = preferences,
+                )
+
+            viewModel.uiState.test {
+                val initial = awaitState { !it.isLoading }
+                assertTrue(initial.markedRecordIds.isEmpty())
+
+                viewModel.toggleMarked("lunch")
+                awaitState { it.markedRecordIds == setOf("lunch") }
+                assertEquals(setOf("lunch"), preferences.current().markedRecordIds)
+
+                viewModel.toggleMarked("lunch")
+                awaitState { it.markedRecordIds.isEmpty() }
+                assertTrue(preferences.current().markedRecordIds.isEmpty())
+                cancelAndIgnoreRemainingEvents()
+            }
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun deletingASearchResultUpdatesLiveResultsClearsMarkAndUndoRestoresBoth() =
+        runTest {
+            val records = FakeRecordRepository(listOf(lunch, dinner))
+            val preferences =
+                FakeUserPreferencesRepository(
+                    UserPreferences(markedRecordIds = setOf("lunch")),
+                )
+            val viewModel =
+                createViewModel(
+                    recordRepository = records,
+                    preferences = preferences,
+                )
+
+            viewModel.uiState.test {
+                awaitState { !it.isLoading }
+                viewModel.onQueryChanged("Lunch")
+                viewModel.onSearch()
+                awaitState {
+                    it.query == "Lunch" &&
+                        it.submittedQuery == "Lunch" &&
+                        it.results.map { record -> record.id } == listOf("lunch") &&
+                        it.markedRecordIds == setOf("lunch")
+                }
+
+                viewModel.deleteRecord("lunch")
+                awaitState {
+                    it.query == "Lunch" &&
+                        it.submittedQuery == "Lunch" &&
+                        it.results.isEmpty() &&
+                        it.markedRecordIds.isEmpty()
+                }
+                assertNull(records.getById("lunch"))
+
+                val event = viewModel.events.first() as RecordActionEvent.RecordDeleted
+                assertEquals("lunch", event.snapshot.record.id)
+                assertTrue(event.snapshot.wasMarked)
+
+                viewModel.undoDelete(event.snapshot)
+                awaitState {
+                    it.results.map { record -> record.id } == listOf("lunch") &&
+                        it.markedRecordIds == setOf("lunch")
+                }
+                assertEquals(lunch, records.getById("lunch"))
+                cancelAndIgnoreRemainingEvents()
+            }
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun undoRestoresAnUnmarkedSearchResultWithoutMarkingIt() =
+        runTest {
+            val records = FakeRecordRepository(listOf(lunch))
+            val preferences = FakeUserPreferencesRepository()
+            val viewModel =
+                createViewModel(
+                    recordRepository = records,
+                    preferences = preferences,
+                )
+
+            viewModel.onQueryChanged("Lunch")
+            viewModel.onSearch()
+            viewModel.deleteRecord("lunch")
+            val event = viewModel.events.first() as RecordActionEvent.RecordDeleted
+            assertEquals(lunch, event.snapshot.record)
+            assertFalse(event.snapshot.wasMarked)
+
+            viewModel.undoDelete(event.snapshot)
+
+            assertEquals(lunch, records.getById("lunch"))
+            assertTrue(preferences.current().markedRecordIds.isEmpty())
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun failedSearchResultDeletePublishesDeleteFailedAndKeepsTheRecord() =
+        runTest {
+            val records =
+                FakeRecordRepository(listOf(lunch)).apply {
+                    deleteFailure = IllegalStateException("delete failed")
+                }
+            val preferences =
+                FakeUserPreferencesRepository(
+                    UserPreferences(markedRecordIds = setOf("lunch")),
+                )
+            val viewModel =
+                createViewModel(
+                    recordRepository = records,
+                    preferences = preferences,
+                )
+
+            viewModel.onQueryChanged("Lunch")
+            viewModel.onSearch()
+            viewModel.deleteRecord("lunch")
+
+            assertEquals(RecordActionEvent.DeleteFailed, viewModel.events.first())
+            assertEquals(lunch, records.getById("lunch"))
+            assertEquals(setOf("lunch"), preferences.current().markedRecordIds)
+            viewModel.viewModelScope.cancel()
+        }
+
     private fun createViewModel(
         records: List<LedgerRecord> = emptyList(),
+        recordRepository: RecordRepository? = null,
         categories: List<LedgerCategory> = listOf(food),
         preferences: FakeUserPreferencesRepository = FakeUserPreferencesRepository(),
     ): SearchViewModel =
         SearchViewModel(
             recordRepository =
-                FakeRecordRepository(
-                    initial = records,
-                    categoryType = { id -> if (id == food.id) CategoryType.EXPENSE else CategoryType.EXPENSE },
-                ),
+                recordRepository
+                    ?: FakeRecordRepository(
+                        initial = records,
+                        categoryType = { id -> if (id == food.id) CategoryType.EXPENSE else CategoryType.EXPENSE },
+                    ),
             categoryRepository = FakeCategoryRepository(categories),
             userPreferencesRepository = preferences,
             zone = ZoneOffset.UTC,

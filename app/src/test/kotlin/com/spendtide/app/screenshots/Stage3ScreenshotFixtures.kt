@@ -92,6 +92,7 @@ internal class Stage3ScreenshotFixtures(
                 ),
             hideMoney = false,
             revealMoney = false,
+            markedRecordIds = setOf(lunch.id),
             isLoading = false,
             zone = ZoneOffset.UTC,
         )
@@ -126,6 +127,7 @@ internal class Stage3ScreenshotFixtures(
             recentSearches = listOf(localized("餐饮", "Dining"), localized("午餐", "Lunch")),
             hideMoney = false,
             revealMoney = false,
+            markedRecordIds = setOf(lunch.id),
             isLoading = false,
             isSearching = false,
             zone = ZoneOffset.UTC,

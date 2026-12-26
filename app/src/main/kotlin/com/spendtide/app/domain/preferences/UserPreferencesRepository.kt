@@ -26,4 +26,6 @@ interface UserPreferencesRepository : BudgetPreferences {
         type: CategoryType,
         categoryId: String?,
     )
+
+    suspend fun setMarkedRecordIds(ids: Set<String>)
 }

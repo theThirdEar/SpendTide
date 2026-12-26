@@ -124,6 +124,20 @@ class RoomRecordRepository
                 recordDao.delete(requireRecord(recordDao, id))
             }
         }
+
+        override suspend fun restore(record: LedgerRecord) {
+            database.withTransaction {
+                requireCategory(categoryDao, record.categoryId)
+                val now = clock.instant()
+                recordDao.insert(
+                    record
+                        .copy(
+                            createdAt = record.createdAt ?: now,
+                            updatedAt = record.updatedAt ?: now,
+                        ).toEntity(),
+                )
+            }
+        }
     }
 
 private suspend fun requireCategory(

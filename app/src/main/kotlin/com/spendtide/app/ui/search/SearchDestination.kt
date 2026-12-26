@@ -16,6 +16,7 @@ internal fun SearchDestination(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     SearchScreen(
         state = state,
+        events = viewModel.events,
         actions =
             SearchActions(
                 onBack = onBack,
@@ -25,6 +26,9 @@ internal fun SearchDestination(
                 onRemoveRecent = viewModel::onRemoveRecentSearch,
                 onClearRecentSearches = viewModel::onClearRecentSearches,
                 onOpenRecord = onOpenRecord,
+                onDeleteRecord = viewModel::deleteRecord,
+                onToggleMarked = viewModel::toggleMarked,
+                onUndoDelete = viewModel::undoDelete,
                 onToggleReveal = viewModel::toggleRevealMoney,
             ),
     )

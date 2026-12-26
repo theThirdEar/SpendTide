@@ -7,7 +7,7 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "en-rUS-w360dp-h800dp-xhdpi")
+@Config(sdk = [36], qualifiers = "en-rUS-w360dp-h800dp-xhdpi")
 internal class Stage5AccessibilityScreenshotsEnTest : Stage5AccessibilityScreenshotsTestBase() {
     override val localeFolder: String = "en"
     override val english: Boolean = true

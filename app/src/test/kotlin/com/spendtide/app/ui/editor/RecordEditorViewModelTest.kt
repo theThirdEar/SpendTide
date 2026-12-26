@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import com.spendtide.app.domain.backup.LedgerCategory
 import com.spendtide.app.domain.backup.LedgerRecord
+import com.spendtide.app.domain.category.CategoryRepository
 import com.spendtide.app.domain.category.CategoryType
 import com.spendtide.app.domain.preferences.UserPreferences
 import com.spendtide.app.testutil.FakeCategoryRepository
@@ -13,7 +14,10 @@ import com.spendtide.app.testutil.FakeUserPreferencesRepository
 import com.spendtide.app.testutil.MainDispatcherRule
 import com.spendtide.app.testutil.ledgerCategory
 import com.spendtide.app.testutil.ledgerRecord
+import com.spendtide.app.ui.categories.CategoryManagementViewModel
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,6 +33,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 
+@Suppress("LargeClass")
 class RecordEditorViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
@@ -444,6 +449,214 @@ class RecordEditorViewModelTest {
         recreated.viewModelScope.cancel()
     }
 
+    @Test
+    fun repositoryRenameAndIconChangeRefreshSelectedCategoryAndKeepDraft() =
+        runTest {
+            val coffee = customCategory("coffee", CategoryType.EXPENSE, "Coffee", sortOrder = 2)
+            val repository =
+                FakeCategoryRepository(listOf(otherExpense, food, coffee, otherIncome, salary))
+            val viewModel = createViewModel(categoryRepository = repository)
+            viewModel.appendDigit('8')
+            viewModel.setNote("咖啡")
+            viewModel.selectCategory(coffee.id)
+
+            repository.rename(coffee.id, "拿铁")
+            repository.setIcon(coffee.id, "card")
+
+            val state = viewModel.uiState.value
+            val updated = state.categories.first { it.id == coffee.id }
+            assertEquals("拿铁", updated.name)
+            assertEquals("card", updated.iconKey)
+            assertEquals(coffee.id, state.selectedCategoryId)
+            assertEquals("8", state.amount.text)
+            assertEquals("咖啡", state.note)
+            assertEquals(clock.instant(), state.occurredAt)
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun archivingSelectedCategoryFallsBackThroughRepositoryFlowAndPreservesDraft() =
+        runTest {
+            val coffee = customCategory("coffee", CategoryType.EXPENSE, "Coffee", sortOrder = 2)
+            val repository =
+                FakeCategoryRepository(listOf(otherExpense, food, coffee, otherIncome, salary))
+            val viewModel = createViewModel(categoryRepository = repository)
+            viewModel.appendDigit('3')
+            viewModel.setNote("draft")
+            viewModel.selectCategory(coffee.id)
+
+            repository.archive(coffee.id)
+
+            val state = viewModel.uiState.value
+            assertFalse(state.categories.any { it.id == coffee.id })
+            assertEquals(otherExpense.id, state.selectedCategoryId)
+            assertEquals(RecordEditorCategoryNotice.FALLBACK, state.categoryNotice)
+            assertEquals("3", state.amount.text)
+            assertEquals("draft", state.note)
+            assertEquals(clock.instant(), state.occurredAt)
+            assertEquals(CategoryType.EXPENSE, state.type)
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun deletingSelectedCustomCategoryFallsBackAndClearsSelectionWhenNoneRemain() =
+        runTest {
+            val coffee = customCategory("coffee", CategoryType.EXPENSE, "Coffee", sortOrder = 0)
+            val repository = FakeCategoryRepository(listOf(coffee))
+            val records = fakeRecordRepository()
+            val viewModel =
+                createViewModel(recordRepository = records, categoryRepository = repository)
+            viewModel.appendDigit('2')
+            assertEquals(coffee.id, viewModel.uiState.value.selectedCategoryId)
+
+            repository.delete(coffee.id)
+
+            val cleared = viewModel.uiState.value
+            assertTrue(cleared.categories.isEmpty())
+            assertNull(cleared.selectedCategoryId)
+            assertEquals(RecordEditorCategoryNotice.CLEARED, cleared.categoryNotice)
+            assertEquals("2", cleared.amount.text)
+
+            viewModel.save()
+            assertEquals(RecordEditorError.CATEGORY_REQUIRED, viewModel.uiState.value.categoryError)
+            assertTrue(records.getAll().isEmpty())
+
+            val tea = repository.createCustom("Tea", CategoryType.EXPENSE, "other")
+            val restored = viewModel.uiState.value
+            assertEquals(tea.id, restored.selectedCategoryId)
+            assertEquals(listOf(tea), restored.categories)
+            assertNull(restored.categoryNotice)
+            assertNull(restored.categoryError)
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun creatingCategoryForAnotherTypeDoesNotLeakIntoCurrentEditorType() =
+        runTest {
+            val repository = FakeCategoryRepository(allCategories)
+            val viewModel = createViewModel(categoryRepository = repository)
+
+            val bonus = repository.createCustom("奖金", CategoryType.INCOME, "card")
+            assertEquals(listOf(otherExpense, food), viewModel.uiState.value.categories)
+            assertEquals(otherExpense.id, viewModel.uiState.value.selectedCategoryId)
+
+            val snack = repository.createCustom("零食", CategoryType.EXPENSE, "food")
+            assertTrue(
+                viewModel.uiState.value.categories
+                    .any { it.id == snack.id },
+            )
+
+            viewModel.selectType(CategoryType.INCOME)
+            val incomeIds =
+                viewModel.uiState.value.categories
+                    .map { it.id }
+            assertTrue(bonus.id in incomeIds)
+            assertFalse(snack.id in incomeIds)
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun builtinCategoryEditsFromManagementActionsFlowIntoEditor() =
+        runTest {
+            val repository = FakeCategoryRepository(allCategories)
+            val editor = createViewModel(categoryRepository = repository)
+            val management = CategoryManagementViewModel(repository)
+
+            management.rename(food.id, "美食")
+            assertEquals(
+                "美食",
+                editor.uiState.value.categories
+                    .first { it.id == food.id }
+                    .name,
+            )
+
+            management.changeIcon(food.id, "card")
+            assertEquals(
+                "card",
+                editor.uiState.value.categories
+                    .first { it.id == food.id }
+                    .iconKey,
+            )
+
+            management.rename(food.id, null)
+            val reset =
+                editor.uiState.value.categories
+                    .first { it.id == food.id }
+            assertNull(reset.name)
+            assertEquals("CanYin", reset.builtinKey)
+
+            management.create("Coffee")
+            assertTrue(
+                editor.uiState.value.categories
+                    .any { it.name == "Coffee" },
+            )
+
+            management.moveDown(food.id)
+            val ordered =
+                editor.uiState.value.categories
+                    .map { it.id }
+            assertEquals(listOf(otherExpense.id, "fake-custom-1", food.id), ordered)
+            editor.viewModelScope.cancel()
+            management.viewModelScope.cancel()
+        }
+
+    @Test
+    fun staleArchivedSelectionIsNotSavedAndRefreshesBeforeRetry() =
+        runTest {
+            val coffee = customCategory("coffee", CategoryType.EXPENSE, "Coffee", sortOrder = 2)
+            val backing =
+                FakeCategoryRepository(listOf(otherExpense, food, coffee, otherIncome, salary))
+            val repository = StaleObservingCategoryRepository(backing)
+            val records = fakeRecordRepository()
+            val viewModel =
+                createViewModel(recordRepository = records, categoryRepository = repository)
+            viewModel.selectCategory(coffee.id)
+            viewModel.appendDigit('1')
+
+            backing.archive(coffee.id)
+            assertEquals(coffee.id, viewModel.uiState.value.selectedCategoryId)
+
+            viewModel.save()
+
+            assertTrue(records.getAll().isEmpty())
+            val refreshed = viewModel.uiState.value
+            assertFalse(refreshed.isSaving)
+            assertFalse(refreshed.categories.any { it.id == coffee.id })
+            assertEquals(otherExpense.id, refreshed.selectedCategoryId)
+            assertEquals(RecordEditorCategoryNotice.FALLBACK, refreshed.categoryNotice)
+
+            viewModel.save()
+            val saved = records.getAll().single()
+            assertEquals(otherExpense.id, saved.categoryId)
+            assertEquals(100L, saved.amountMinor)
+            assertFalse(viewModel.uiState.value.isSaving)
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun restoredDraftWithUnavailableCategoryFallsBackAndKeepsOtherDraftFields() {
+        val savedState =
+            SavedStateHandle(
+                mapOf(
+                    RecordEditorViewModel.TYPE_KEY to CategoryType.EXPENSE.name,
+                    RecordEditorViewModel.AMOUNT_KEY to "5.6",
+                    RecordEditorViewModel.CATEGORY_KEY to "gone",
+                    RecordEditorViewModel.NOTE_KEY to "draft",
+                    RecordEditorViewModel.OCCURRED_AT_KEY to
+                        Instant.parse("2026-12-10T04:00:00Z").toEpochMilli(),
+                ),
+            )
+        val viewModel = createViewModel(savedState = savedState)
+
+        val state = viewModel.uiState.value
+        assertEquals(otherExpense.id, state.selectedCategoryId)
+        assertEquals(RecordEditorCategoryNotice.FALLBACK, state.categoryNotice)
+        assertEquals("5.6", state.amount.text)
+        assertEquals("draft", state.note)
+        assertEquals(Instant.parse("2026-12-10T04:00:00Z"), state.occurredAt)
+        viewModel.viewModelScope.cancel()
+    }
+
     private fun RecordEditorViewModel.appendDigit(digit: Char) {
         onKeypadKey(RecordEditorKeypadKey.Digit(digit))
     }
@@ -489,7 +702,7 @@ class RecordEditorViewModelTest {
 
     private fun createViewModel(
         recordRepository: FakeRecordRepository = fakeRecordRepository(),
-        categoryRepository: FakeCategoryRepository = FakeCategoryRepository(allCategories),
+        categoryRepository: CategoryRepository = FakeCategoryRepository(allCategories),
         preferences: FakeUserPreferencesRepository = FakeUserPreferencesRepository(),
         savedState: SavedStateHandle = SavedStateHandle(),
     ): RecordEditorViewModel =
@@ -507,4 +720,60 @@ class RecordEditorViewModelTest {
             initial = records,
             categoryType = { id -> allCategories.first { it.id == id }.type },
         )
+
+    private fun customCategory(
+        id: String,
+        type: CategoryType,
+        name: String,
+        sortOrder: Int,
+        iconKey: String = "other",
+    ): LedgerCategory =
+        LedgerCategory(
+            id = id,
+            type = type,
+            iconKey = iconKey,
+            sortOrder = sortOrder,
+            isSystem = false,
+            builtinKey = null,
+            name = name,
+        )
+
+    private class StaleObservingCategoryRepository(
+        private val delegate: FakeCategoryRepository,
+    ) : CategoryRepository {
+        private val initial = delegate.categories.value
+
+        override fun observeAll(): Flow<List<LedgerCategory>> = flowOf(initial)
+
+        override suspend fun getAll(): List<LedgerCategory> = delegate.getAll()
+
+        override suspend fun getById(id: String): LedgerCategory? = delegate.getById(id)
+
+        override suspend fun createCustom(
+            name: String,
+            type: CategoryType,
+            iconKey: String,
+        ): LedgerCategory = delegate.createCustom(name, type, iconKey)
+
+        override suspend fun rename(
+            id: String,
+            name: String?,
+        ): LedgerCategory = delegate.rename(id, name)
+
+        override suspend fun setIcon(
+            id: String,
+            iconKey: String,
+        ): LedgerCategory = delegate.setIcon(id, iconKey)
+
+        override suspend fun archive(id: String): LedgerCategory = delegate.archive(id)
+
+        override suspend fun restore(id: String): LedgerCategory = delegate.restore(id)
+
+        override suspend fun delete(id: String) = delegate.delete(id)
+
+        override suspend fun reorder(
+            type: CategoryType,
+            orderedIds: List<String>,
+        ) = delegate.reorder(type, orderedIds)
+    }
 }

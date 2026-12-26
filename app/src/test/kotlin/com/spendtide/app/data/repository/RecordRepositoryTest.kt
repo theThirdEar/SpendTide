@@ -186,6 +186,49 @@ class RecordRepositoryTest {
     }
 
     @Test
+    fun restoreReinsertsTheExactDeletedRecordIncludingIdentityAndExternalRef() {
+        runBlocking {
+            val canYin = categoryByKey("CanYin")
+            val raw =
+                RecordEntity(
+                    id = "66666666-6666-4666-8666-666666666662",
+                    categoryId = canYin.id,
+                    type = "EXPENSE",
+                    amountMinor = 1_234L,
+                    note = "restored",
+                    occurredAt = 1_700_000_000_000L,
+                    createdAt = 1_700_000_001_000L,
+                    updatedAt = 1_700_000_002_000L,
+                    externalRef = "external-restore",
+                )
+            database.recordDao().insert(raw)
+            val original = requireNotNull(repository.getById(raw.id))
+
+            repository.delete(raw.id)
+            assertNull(repository.getById(raw.id))
+
+            repository.restore(original)
+
+            assertEquals(original, repository.getById(raw.id))
+            assertEquals(listOf(raw.id), repository.observeAll().first().map { it.id })
+        }
+    }
+
+    @Test
+    fun restoreRejectsAMissingCategory() {
+        runBlocking {
+            val canYin = categoryByKey("CanYin")
+            val created = repository.create(canYin.id, 100L, "restore", Instant.parse("2026-12-20T12:30:00Z"))
+            repository.delete(created.id)
+
+            assertRule(RecordRuleError.CATEGORY_NOT_FOUND) {
+                repository.restore(created.copy(categoryId = "ffffffff-ffff-4fff-8fff-ffffffffffff"))
+            }
+            assertNull(repository.getById(created.id))
+        }
+    }
+
+    @Test
     fun reportsExistingRecordsWithStoredValues() {
         runBlocking {
             val canYin = categoryByKey("CanYin")

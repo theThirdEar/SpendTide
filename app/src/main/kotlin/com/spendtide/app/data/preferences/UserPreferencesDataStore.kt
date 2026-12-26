@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.spendtide.app.domain.category.CategoryType
 import com.spendtide.app.domain.preferences.BudgetPreferences
 import com.spendtide.app.domain.preferences.ThemeMode
@@ -32,6 +33,7 @@ private val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
 private val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
 private val LAST_EXPENSE_CATEGORY = stringPreferencesKey("last_expense_category_id")
 private val LAST_INCOME_CATEGORY = stringPreferencesKey("last_income_category_id")
+private val MARKED_RECORD_IDS = stringSetPreferencesKey("marked_record_ids")
 
 private val recentSearchSerializer = ListSerializer(String.serializer())
 private val preferencesJson = Json
@@ -93,6 +95,10 @@ class UserPreferencesDataStore
                 }
             }
         }
+
+        override suspend fun setMarkedRecordIds(ids: Set<String>) {
+            dataStore.edit { it[MARKED_RECORD_IDS] = ids }
+        }
     }
 
 private fun Preferences.toDomain(): UserPreferences =
@@ -104,6 +110,7 @@ private fun Preferences.toDomain(): UserPreferences =
         recentSearches = this[RECENT_SEARCHES]?.decodeRecentSearches().orEmpty(),
         lastExpenseCategoryId = this[LAST_EXPENSE_CATEGORY],
         lastIncomeCategoryId = this[LAST_INCOME_CATEGORY],
+        markedRecordIds = this[MARKED_RECORD_IDS].orEmpty(),
     )
 
 private fun String.toThemeMode(): ThemeMode = runCatching { ThemeMode.valueOf(this) }.getOrDefault(ThemeMode.SYSTEM)

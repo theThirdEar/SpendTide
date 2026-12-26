@@ -275,4 +275,15 @@
     <string name="backup_failure_invalid_top_level_field">A top-level backup field is missing, has the wrong type, or is out of range.</string>
     <string name="backup_failure_exceeds_limit">The backup exceeds the category or record limit.</string>
     <string name="backup_failure_unknown">Could not read the backup file.</string>
+    <string name="record_action_mark">Mark</string>
+    <string name="record_action_unmark">Unmark</string>
+    <string name="record_action_undo">Undo</string>
+    <string name="record_action_marked">Marked</string>
+    <string name="record_deleted_message">Record deleted</string>
+    <string name="record_restore_failed">Could not restore the record</string>
+    <string name="record_actions_more">More actions</string>
+    <string name="editor_categories_label">Category</string>
+    <string name="editor_categories_manage">Manage categories</string>
+    <string name="editor_category_notice_fallback">That category is no longer available. Switched to another one.</string>
+    <string name="editor_category_notice_cleared">That category is no longer available. Choose another one.</string>
 </resources>

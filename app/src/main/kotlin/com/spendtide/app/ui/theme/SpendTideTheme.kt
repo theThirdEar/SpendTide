@@ -4,7 +4,10 @@ package com.spendtide.app.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -12,6 +15,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.spendtide.app.domain.preferences.ThemeMode
 
 private val lightPrimary = Color(0xFF006A6A)
@@ -79,6 +86,96 @@ private val darkSurfaceContainerHighest = Color(0xFF363A3A)
 private val darkInverseSurface = Color(0xFFE0E3E2)
 private val darkInverseOnSurface = Color(0xFF2D3131)
 private val darkInversePrimary = Color(0xFF006A6A)
+
+private val tideTypography =
+    Typography(
+        headlineLarge =
+            TextStyle(
+                fontSize = 32.sp,
+                lineHeight = 40.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.25).sp,
+                fontFeatureSettings = "tnum",
+            ),
+        headlineMedium =
+            TextStyle(
+                fontSize = 28.sp,
+                lineHeight = 36.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.2).sp,
+            ),
+        titleLarge =
+            TextStyle(
+                fontSize = 22.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.sp,
+                fontFeatureSettings = "tnum",
+            ),
+        titleMedium =
+            TextStyle(
+                fontSize = 16.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.1.sp,
+            ),
+        titleSmall =
+            TextStyle(
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.1.sp,
+            ),
+        bodyLarge =
+            TextStyle(
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+                fontWeight = FontWeight.Normal,
+                letterSpacing = 0.1.sp,
+            ),
+        bodyMedium =
+            TextStyle(
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Normal,
+                letterSpacing = 0.1.sp,
+            ),
+        bodySmall =
+            TextStyle(
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.Normal,
+                letterSpacing = 0.2.sp,
+            ),
+        labelLarge =
+            TextStyle(
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.1.sp,
+            ),
+        labelMedium =
+            TextStyle(
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.3.sp,
+            ),
+        labelSmall =
+            TextStyle(
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.3.sp,
+            ),
+    )
+
+private val tideShapes =
+    Shapes(
+        small = RoundedCornerShape(12.dp),
+        medium = RoundedCornerShape(20.dp),
+        large = RoundedCornerShape(28.dp),
+    )
 
 private val tideLightColorScheme =
     lightColorScheme(
@@ -173,7 +270,12 @@ fun SpendTideTheme(
                 tideLightColorScheme
             }
         }
-    MaterialTheme(colorScheme = colorScheme, content = content)
+    MaterialTheme(
+        colorScheme = colorScheme,
+        typography = tideTypography,
+        shapes = tideShapes,
+        content = content,
+    )
 }
 
 internal fun resolveDarkTheme(

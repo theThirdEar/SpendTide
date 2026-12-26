@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,9 +25,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.spendtide.app.R
 import com.spendtide.app.ui.icons.SpendTideIcons
+import com.spendtide.app.ui.theme.SpendTideShapes
 
 private const val DIGIT_COLUMN_WEIGHT = 3f
 private const val SAVE_ROW_WEIGHT = 3f
@@ -104,7 +105,7 @@ private fun KeypadDigitRow(
                 content = {
                     Text(
                         text = digit.toString(),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
                     )
                 },
             )
@@ -146,7 +147,7 @@ private fun KeypadUtilityRow(
             content = {
                 Text(
                     text = "0",
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
                 )
             },
         )
@@ -160,7 +161,7 @@ private fun KeypadUtilityRow(
             content = {
                 Text(
                     text = ".",
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
                 )
             },
         )
@@ -216,7 +217,7 @@ private fun KeypadButton(
                 contentDescription = label
                 role = Role.Button
             },
-        shape = RoundedCornerShape(14.dp),
+        shape = SpendTideShapes.field,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Box(
@@ -243,7 +244,7 @@ private fun KeypadSaveButton(
                 contentDescription = label
                 role = Role.Button
             },
-        shape = RoundedCornerShape(16.dp),
+        shape = SpendTideShapes.field,
         color = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
     ) {

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -31,8 +30,10 @@ import androidx.compose.ui.unit.dp
 import com.spendtide.app.R
 import com.spendtide.app.core.Money
 import com.spendtide.app.ui.components.MoneyText
+import com.spendtide.app.ui.components.SpendTideHeroCard
 import com.spendtide.app.ui.components.formatMonthTitle
 import com.spendtide.app.ui.icons.SpendTideIcons
+import com.spendtide.app.ui.theme.SpendTideShapes
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
@@ -89,38 +90,28 @@ internal fun BillsSummaryCard(
     modifier: Modifier = Modifier,
 ) {
     val visible = !state.hideMoney || state.revealMoney
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ),
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.bills_month_expense),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                BillsMoneyVisibilityButton(state = state, actions = actions)
-            }
-            MoneyText(
-                display = Money(state.monthExpenseMinor).format(locale),
-                visible = visible,
-                modifier = Modifier.testTag("bills-month-expense"),
-                style = MaterialTheme.typography.headlineLarge,
+    SpendTideHeroCard(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.bills_month_expense),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.height(16.dp))
-            BillsSummaryBottomRow(
-                state = state,
-                locale = locale,
-                actions = actions,
-                visible = visible,
-            )
+            BillsMoneyVisibilityButton(state = state, actions = actions)
         }
+        MoneyText(
+            display = Money(state.monthExpenseMinor).format(locale),
+            visible = visible,
+            modifier = Modifier.testTag("bills-month-expense"),
+            style = MaterialTheme.typography.headlineLarge,
+        )
+        Spacer(Modifier.height(16.dp))
+        BillsSummaryBottomRow(
+            state = state,
+            locale = locale,
+            actions = actions,
+            visible = visible,
+        )
     }
 }
 
@@ -295,7 +286,7 @@ private fun BillsTodayCard(
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
+        shape = SpendTideShapes.row,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         BillsLabeledAmount(

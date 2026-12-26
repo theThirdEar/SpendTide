@@ -19,9 +19,13 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -32,6 +36,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spendtide.app.R
 import com.spendtide.app.ui.icons.SpendTideIcons
+import com.spendtide.app.ui.theme.SpendTideShapes
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import java.util.Locale
 
 @Composable
@@ -45,6 +52,7 @@ internal fun BillsDestination(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     BillsScreen(
         state = state,
+        events = viewModel.events,
         actions =
             BillsActions(
                 onPreviousMonth = viewModel::previousMonth,
@@ -54,6 +62,9 @@ internal fun BillsDestination(
                 onAddRecord = onAddRecord,
                 onSearch = onSearch,
                 onOpenRecord = onOpenRecord,
+                onDeleteRecord = viewModel::deleteRecord,
+                onToggleMarked = viewModel::toggleMarked,
+                onUndoDelete = viewModel::undoDelete,
                 onOpenSettings = onOpenSettings,
             ),
     )
@@ -63,9 +74,16 @@ internal fun BillsDestination(
 internal fun BillsScreen(
     state: BillsUiState,
     actions: BillsActions,
+    events: Flow<RecordActionEvent> = emptyFlow(),
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val moneyVisible = !state.hideMoney || state.revealMoney
+    val snackbarHostState = remember { SnackbarHostState() }
+    RecordActionSnackbarEffect(
+        events = events,
+        snackbarHostState = snackbarHostState,
+        onUndoDelete = actions.onUndoDelete,
+    )
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             BillsTopBar(
@@ -100,6 +118,16 @@ internal fun BillsScreen(
             },
             modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp).testTag("bills-add-record"),
         )
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 96.dp)
+                    .testTag("bills-snackbar"),
+        ) { data ->
+            Snackbar(snackbarData = data, shape = SpendTideShapes.field)
+        }
     }
 }
 
@@ -158,11 +186,20 @@ private fun LazyListScope.billsDayItems(
         }
         items(items = group.records, key = { record -> record.id }) { record ->
             BillsRecordRow(
-                record = record,
-                category = state.categories[record.categoryId],
-                visible = moneyVisible,
-                zone = state.zone,
-                onClick = { actions.onOpenRecord(record.id) },
+                data =
+                    RecordRowData(
+                        record = record,
+                        category = state.categories[record.categoryId],
+                        marked = record.id in state.markedRecordIds,
+                        visible = moneyVisible,
+                        zone = state.zone,
+                    ),
+                callbacks =
+                    RecordRowCallbacks(
+                        onClick = { actions.onOpenRecord(record.id) },
+                        onDelete = { actions.onDeleteRecord(record.id) },
+                        onToggleMarked = { actions.onToggleMarked(record.id) },
+                    ),
             )
         }
     }

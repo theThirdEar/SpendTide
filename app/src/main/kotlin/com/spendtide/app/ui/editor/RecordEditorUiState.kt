@@ -20,6 +20,19 @@ internal enum class RecordEditorError {
     SAVE_FAILED,
 }
 
+internal enum class RecordEditorCategoryNotice {
+    FALLBACK,
+    CLEARED,
+}
+
+@get:StringRes
+internal val RecordEditorCategoryNotice.messageRes: Int
+    get() =
+        when (this) {
+            RecordEditorCategoryNotice.FALLBACK -> R.string.editor_category_notice_fallback
+            RecordEditorCategoryNotice.CLEARED -> R.string.editor_category_notice_cleared
+        }
+
 @get:StringRes
 internal val RecordEditorError.messageRes: Int
     get() =
@@ -75,6 +88,7 @@ internal data class RecordEditorUiState(
     val zone: ZoneId = ZoneId.systemDefault(),
     val amountError: RecordEditorError? = null,
     val categoryError: RecordEditorError? = null,
+    val categoryNotice: RecordEditorCategoryNotice? = null,
     val noteError: RecordEditorError? = null,
     val timeError: RecordEditorError? = null,
     val loadError: RecordEditorError? = null,

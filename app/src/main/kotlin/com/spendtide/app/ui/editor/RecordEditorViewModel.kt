@@ -58,42 +58,70 @@ internal class RecordEditorViewModel
 
         init {
             viewModelScope.launch {
-                try {
-                    val loadedPreferences = userPreferencesRepository.current()
-                    val categories = categoryRepository.getAll()
-                    val record = recordId?.let { recordRepository.getById(it) }
-                    if (recordId != null && record == null) {
-                        _uiState.value =
-                            RecordEditorUiState(
-                                isEditing = true,
-                                isLoading = false,
-                                loadError = RecordEditorError.RECORD_NOT_FOUND,
-                                hideMoney = loadedPreferences.hideMoney,
-                                zone = zone,
-                            )
-                        return@launch
+                val loaded =
+                    try {
+                        loadEditor()
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        _uiState.update { it.copy(isLoading = false, loadError = RecordEditorError.LOAD_FAILED) }
+                        false
                     }
-                    preferences = loadedPreferences
-                    allCategories = categories
-                    originalRecord = record
-                    _uiState.value =
-                        buildInitialRecordEditorState(
-                            RecordEditorInitialRequest(
-                                recordId = recordId,
-                                record = record,
-                                categories = categories,
-                                preferences = loadedPreferences,
-                                savedStateHandle = savedStateHandle,
-                                clock = clock,
-                                zone = zone,
-                            ),
-                        )
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: Exception) {
-                    _uiState.update { it.copy(isLoading = false, loadError = RecordEditorError.LOAD_FAILED) }
+                if (loaded) {
+                    categoryRepository.observeAll().collect { categories ->
+                        onCategoryCatalogChanged(categories)
+                    }
                 }
             }
+        }
+
+        private suspend fun loadEditor(): Boolean {
+            val loadedPreferences = userPreferencesRepository.current()
+            val categories = categoryRepository.getAll()
+            val record = recordId?.let { recordRepository.getById(it) }
+            if (recordId != null && record == null) {
+                _uiState.value =
+                    RecordEditorUiState(
+                        isEditing = true,
+                        isLoading = false,
+                        loadError = RecordEditorError.RECORD_NOT_FOUND,
+                        hideMoney = loadedPreferences.hideMoney,
+                        zone = zone,
+                    )
+                return false
+            }
+            preferences = loadedPreferences
+            allCategories = categories
+            originalRecord = record
+            _uiState.value =
+                buildInitialRecordEditorState(
+                    RecordEditorInitialRequest(
+                        recordId = recordId,
+                        record = record,
+                        categories = categories,
+                        preferences = loadedPreferences,
+                        savedStateHandle = savedStateHandle,
+                        clock = clock,
+                        zone = zone,
+                    ),
+                )
+            return true
+        }
+
+        private fun onCategoryCatalogChanged(categories: List<LedgerCategory>) {
+            allCategories = categories
+            val state = _uiState.value
+            if (state.isLoading || state.loadError != null) return
+            val refreshed =
+                refreshRecordEditorCategories(
+                    state = state,
+                    categories = categories,
+                    originalRecord = originalRecord,
+                    preferences = preferences,
+                )
+            if (refreshed.state == state) return
+            _uiState.value = refreshed.state
+            persistRecordEditorDraft(savedStateHandle, refreshed.state)
         }
 
         fun onTypeSelected(type: CategoryType) {
@@ -107,6 +135,7 @@ internal class RecordEditorViewModel
                     categories = categories,
                     selectedCategoryId = selectedCategoryId,
                     categoryError = null,
+                    categoryNotice = null,
                     saveError = null,
                 )
             _uiState.value = next
@@ -135,6 +164,7 @@ internal class RecordEditorViewModel
                 state.copy(
                     selectedCategoryId = id,
                     categoryError = null,
+                    categoryNotice = null,
                     saveError = null,
                 )
             _uiState.value = next
@@ -177,11 +207,19 @@ internal class RecordEditorViewModel
                 _uiState.value = validation.state
                 return
             }
-            val categoryId = state.selectedCategoryId
             val amountMinor = validation.amountMinor
-            if (categoryId != null && amountMinor != null) {
+            if (amountMinor != null && state.selectedCategoryId != null) {
                 _uiState.value = validation.state.copy(isSaving = true, saveError = null)
                 viewModelScope.launch {
+                    val prepared = refreshCategoriesBeforeSave()
+                    if (prepared == null) return@launch
+                    val categoryId = prepared.selectedCategoryId
+                    if (categoryId == null) {
+                        _uiState.update {
+                            it.copy(isSaving = false, categoryError = RecordEditorError.CATEGORY_REQUIRED)
+                        }
+                        return@launch
+                    }
                     val outcome =
                         executeRecordEditorSave(
                             recordRepository = recordRepository,
@@ -189,11 +227,11 @@ internal class RecordEditorViewModel
                             request =
                                 RecordEditorSaveRequest(
                                     recordId = recordId,
-                                    type = state.type,
+                                    type = prepared.type,
                                     categoryId = categoryId,
                                     amountMinor = amountMinor,
-                                    note = state.note,
-                                    occurredAt = state.occurredAt,
+                                    note = prepared.note,
+                                    occurredAt = prepared.occurredAt,
                                 ),
                         )
                     when (outcome) {
@@ -213,6 +251,46 @@ internal class RecordEditorViewModel
                         }
                     }
                 }
+            }
+        }
+
+        private suspend fun refreshCategoriesBeforeSave(): RecordEditorUiState? {
+            val latestCategories =
+                try {
+                    categoryRepository.getAll()
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    null
+                }
+            var selectionBlocked = false
+            if (latestCategories != null) {
+                allCategories = latestCategories
+                val current = _uiState.value
+                val refreshed =
+                    refreshRecordEditorCategories(
+                        state = current,
+                        categories = latestCategories,
+                        originalRecord = originalRecord,
+                        preferences = preferences,
+                    )
+                if (refreshed.state != current) {
+                    _uiState.value = refreshed.state
+                    persistRecordEditorDraft(savedStateHandle, refreshed.state)
+                }
+                if (!refreshed.selectionStillAvailable) {
+                    _uiState.update { it.copy(isSaving = false) }
+                    selectionBlocked = true
+                }
+            }
+            if (selectionBlocked) return null
+            val current = _uiState.value
+            val revalidation = validateRecordEditorState(current)
+            return if (revalidation.valid) {
+                current
+            } else {
+                _uiState.value = revalidation.state.copy(isSaving = false)
+                null
             }
         }
 

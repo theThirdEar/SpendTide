@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -24,8 +26,9 @@ internal fun CategoryBadge(
     category: LedgerCategory?,
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
+    containerColor: Color? = null,
 ) {
-    val (background, foreground) =
+    val (defaultBackground, defaultForeground) =
         when (category?.type) {
             CategoryType.INCOME -> {
                 MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
@@ -39,6 +42,8 @@ internal fun CategoryBadge(
                 MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
             }
         }
+    val background = containerColor ?: defaultBackground
+    val foreground = if (containerColor == null) defaultForeground else LocalContentColor.current
     Box(
         modifier =
             modifier

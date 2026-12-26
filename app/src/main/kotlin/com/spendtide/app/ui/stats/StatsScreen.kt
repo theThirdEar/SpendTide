@@ -16,10 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,10 +39,12 @@ import com.spendtide.app.domain.category.CategoryType
 import com.spendtide.app.domain.stats.StatsCategorySlice
 import com.spendtide.app.domain.stats.StatsInterval
 import com.spendtide.app.ui.components.MoneyText
+import com.spendtide.app.ui.components.SpendTideHeroCard
 import com.spendtide.app.ui.components.categoryDisplayName
 import com.spendtide.app.ui.components.formatMonthTitle
 import com.spendtide.app.ui.components.formatYearTitle
 import com.spendtide.app.ui.icons.SpendTideIcons
+import com.spendtide.app.ui.theme.SpendTideShapes
 import java.time.YearMonth
 import java.util.Locale
 
@@ -121,7 +120,7 @@ private fun StatsHiddenCategoriesCard(state: StatsUiState) {
     if (categories.isEmpty()) return
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("stats-hidden-categories"),
-        shape = RoundedCornerShape(24.dp),
+        shape = SpendTideShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -136,7 +135,7 @@ private fun StatsHiddenCategoriesCard(state: StatsUiState) {
             ) {
                 categories.forEach { category ->
                     Surface(
-                        shape = RoundedCornerShape(100.dp),
+                        shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ) {
                         Text(
@@ -319,51 +318,41 @@ private fun StatsSummaryCard(
     moneyVisible: Boolean,
 ) {
     val expense = state.selectedType == CategoryType.EXPENSE
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ),
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text =
+    SpendTideHeroCard {
+        Text(
+            text =
+                stringResource(
+                    if (expense) R.string.stats_total_expense else R.string.stats_total_income,
+                ),
+            style = MaterialTheme.typography.labelLarge,
+        )
+        Spacer(Modifier.height(4.dp))
+        MoneyText(
+            display = Money(state.totalMinor).format(locale),
+            visible = moneyVisible,
+            modifier = Modifier.testTag("stats-total"),
+            style = MaterialTheme.typography.headlineLarge,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.stats_record_count, state.recordCount),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text =
+                if (moneyVisible) {
                     stringResource(
-                        if (expense) R.string.stats_total_expense else R.string.stats_total_income,
-                    ),
-                style = MaterialTheme.typography.labelLarge,
-            )
-            Spacer(Modifier.height(4.dp))
-            MoneyText(
-                display = Money(state.totalMinor).format(locale),
-                visible = moneyVisible,
-                modifier = Modifier.testTag("stats-total"),
-                style = MaterialTheme.typography.headlineLarge,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.stats_record_count, state.recordCount),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text =
-                    if (moneyVisible) {
-                        stringResource(
-                            R.string.stats_summary,
-                            state.recordCount,
-                            Money(state.totalMinor).format(locale),
-                        )
-                    } else {
-                        stringResource(R.string.stats_summary_hidden, state.recordCount)
-                    },
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.testTag("stats-text-summary"),
-            )
-        }
+                        R.string.stats_summary,
+                        state.recordCount,
+                        Money(state.totalMinor).format(locale),
+                    )
+                } else {
+                    stringResource(R.string.stats_summary_hidden, state.recordCount)
+                },
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.testTag("stats-text-summary"),
+        )
     }
 }
 
@@ -382,7 +371,7 @@ private fun StatsCategoryCard(
     val chartDescription = stringResource(R.string.stats_chart_description, breakdown)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = SpendTideShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -477,7 +466,7 @@ private fun StatsTrendCard(
         )
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = SpendTideShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -505,7 +494,7 @@ private fun StatsMessageCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = SpendTideShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Text(

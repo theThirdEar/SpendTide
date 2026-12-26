@@ -83,7 +83,7 @@ internal fun RecordEditorAmountHeader(
                 display = "¥" + state.amount.text.ifEmpty { "0" },
                 visible = visible,
                 modifier = Modifier.testTag("editor-amount"),
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineLarge,
             )
             if (state.hideMoney) {
                 val labelRes =

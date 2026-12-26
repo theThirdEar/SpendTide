@@ -53,6 +53,14 @@ internal class BillsViewModel
                     ?: YearMonth.from(initialToday),
             )
         private val revealMoney = MutableStateFlow(false)
+        private val recordRowActions =
+            RecordRowActionsController(
+                recordRepository = recordRepository,
+                userPreferencesRepository = userPreferencesRepository,
+                scope = viewModelScope,
+            )
+
+        val events: Flow<RecordActionEvent> = recordRowActions.events
 
         private val monthWithRecords =
             selectedMonth.flatMapLatest { month ->
@@ -114,6 +122,7 @@ internal class BillsViewModel
                     budgetRemainingMinor = summary.budgetRemainingMinor,
                     categories = categories.associateBy { it.id },
                     dayGroups = summary.dayGroups,
+                    markedRecordIds = preferences.markedRecordIds,
                     hideMoney = preferences.hideMoney,
                     revealMoney = reveal,
                     isLoading = false,
@@ -156,6 +165,18 @@ internal class BillsViewModel
 
         fun toggleRevealMoney() {
             updateRevealMoney(!revealMoney.value)
+        }
+
+        fun deleteRecord(recordId: String) {
+            recordRowActions.delete(recordId)
+        }
+
+        fun undoDelete(snapshot: DeletedRecordSnapshot) {
+            recordRowActions.undo(snapshot)
+        }
+
+        fun toggleMarked(recordId: String) {
+            recordRowActions.toggleMarked(recordId)
         }
 
         private fun selectMonth(month: YearMonth) {

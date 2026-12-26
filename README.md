@@ -8,7 +8,7 @@ A local-first, offline Android expense tracker built with Kotlin and Jetpack Com
   <img src="docs/branding/app-icon.png" width="96" height="96" alt="SpendTide app icon">
 </p>
 
-> **Project status:** Final 1.0.0 development snapshot. Expense tracking, category management, statistics, budgets, search, Mine migration, SpendTide backup import/export, settings, privacy controls, accessibility checks, and the app icon are implemented. The earlier public preview tag **v0.1.0** contains a Stage 3 snapshot and does not include these final changes.
+> **Project status:** Final 1.0.0 development snapshot. Expense tracking, direct record actions (swipe-to-delete with undo and long-press flagging), in-page category management, statistics, budgets, live search, Mine migration, SpendTide backup import/export, settings, privacy controls, accessibility checks, and the final visual polish are implemented. The earlier public preview tag **v0.1.0** contains a Stage 3 snapshot and does not include these final changes.
 
 The `v0.1.0` preview tag contains source and documentation only; no prebuilt APK is attached. The 1.0.0 source snapshot is newer than that tag.
 
@@ -50,8 +50,16 @@ There are 72 golden screenshots in [docs/screenshots](docs/screenshots/): 48 sta
   <img src="docs/animations/stats-month-year-type.gif" width="230" alt="Statistics: switch type and period, inspect trends">
   <img src="docs/animations/backup-mine-import-export.gif" width="230" alt="Mine backup preview, import confirmation, and export">
 </p>
+<p align="center">
+  <img src="docs/animations/bills-swipe-delete-undo.gif" width="220" alt="Bills: swipe left to delete a record and undo from the Snackbar">
+  <img src="docs/animations/search-swipe-delete-undo.gif" width="220" alt="Search: swipe left to delete a result and undo from the Snackbar">
+</p>
+<p align="center">
+  <img src="docs/animations/bills-longpress-mark-unmark.gif" width="220" alt="Bills: long-press a record to mark or unmark it">
+  <img src="docs/animations/editor-category-sheet-add-rename.gif" width="220" alt="Record editor: open category management in place, add a category and rename a built-in default">
+</p>
 
-These GIFs are step-state animations generated from Robolectric + Compose interactions with real ViewModels and test fixtures. They are not real-device recordings, and their captions are in Simplified Chinese. The backup example uses test operations and does not open the system document picker. Details are in [docs/animations](docs/animations/).
+These nine step-state GIFs (matching MP4 versions are in [docs/animations/mp4](docs/animations/mp4/)) are generated from Robolectric + Compose interactions with real ViewModels and test fixtures. They are not real-device recordings, and their captions are in Simplified Chinese. The backup and category-management examples use test operations/repositories and do not open the system document picker. Details and capture limitations are in [docs/animations](docs/animations/).
 
 ## Features
 
@@ -59,15 +67,16 @@ These GIFs are step-state animations generated from Robolectric + Compose intera
 - **Custom numeric keypad** with digit, decimal, backspace, clear, and validation behavior.
 - **Bills timeline** with month navigation, current-month shortcut, daily groups, empty state, and monthly and today summaries.
 - **Monthly budget** with remaining budget calculated as budget minus the selected month's expenses.
-- **Search** across notes and current category display names, with locally stored recent searches.
-- **Edit and delete** records, with confirmation before deletion.
-- **Category management**: expense/income tabs, drag reordering plus accessible up/down controls, create, rename, icon changes, archive/restore, and delete rules. Built-in names localize; custom names stay unchanged.
+- **Search** across notes and current category display names, with live matching while typing (bounded by a short debounce) and locally stored recent searches written only on explicit submit.
+- **Edit and delete** records. The detail screen keeps a confirmation dialog; list rows support swipe-left deletion with a Snackbar undo and a long-press quick menu; search results use the same row actions.
+- **Local record flags**: long-press a row to mark or unmark it; flags appear as a small flag beside the time. Flags are stored in Preferences DataStore and are not included in v1 backups or Mine migration.
+- **Category management**: expense/income tabs, drag reordering plus accessible up/down controls, create, rename, icon changes, archive/restore, and delete rules. Built-in names localize; custom names stay unchanged. The same manager is reachable from the record editor in an in-page sheet; closing it preserves the draft and refreshes unavailable selections.
 - **Statistics**: month/year and expense/income switching, totals, record counts, category donut chart and ranking, daily/monthly trends, text summaries, accessibility descriptions, and a hidden-amount privacy mode.
 - **Import and export**: Mine legacy migration and SpendTide v1 backup import/export through Android's Storage Access Framework. Previews report new, merged, conflicting, and illegal category rows, record duplicates and conflicts, note truncation, and multiple account IDs. Imports do not overwrite existing data. Exports warn that backups are plaintext and write through a temporary file. Mine imports leave the current budget unchanged.
 - **Theme and settings**: system/light/dark theme, Material You dynamic color on Android 12+, monthly budget, hidden amounts, category management, import/export, and about/privacy/license information.
 - **Privacy controls**: hide all amounts and temporarily reveal them. The temporary reveal state is not persisted across process recreation.
 - **English and Simplified Chinese** resources, with light/dark UI following the system theme.
-- **Accessibility**: 48dp touch targets, 200% font-scale layouts, TalkBack labels, hidden-amount semantics, no orientation lock, and Android 13+ predictive-back opt-in.
+- **Accessibility**: 48dp touch targets, 200% font-scale layouts, TalkBack labels, hidden-amount semantics, no orientation lock, Android 13+ predictive-back opt-in, and custom accessibility actions for direct row marking and deletion.
 - **Self-drawn app icon**: an adaptive icon with round and monochrome (themed-icon) layers.
 - **Local-first storage** using Room and Preferences DataStore.
 - **No accounts, no ads, no analytics, and no network access.** The app declares no runtime permissions and has no `INTERNET` permission.
@@ -119,10 +128,11 @@ SpendTide is a single-module Android app:
 - [Development and build guide](docs/DEVELOPMENT.md) — actual toolchain versions, architecture, commands, and test/visual-baseline details.
 - [Accessibility, behavior, and known limitations](docs/ACCESSIBILITY_AND_LIMITATIONS.md) — font scaling, touch targets, hidden-amount rules, privacy, and unverified areas.
 - [App icon notes](docs/branding/README.md) — original icon design and adaptive-layer notes.
+- [Interaction previews](docs/animations/README.md) — simulated GIF/MP4 animations and their capture limits.
 
 ## Backup, budget, and hidden-amount behavior
 
-- SpendTide v1 backups are **unencrypted plaintext JSON** with suggested name `spendtide-backup-YYYYMMDD-HHmmss.json`, `formatVersion = 1`, and `currency = CNY`. They contain every category (including archived categories), every record, and the current global budget, but not theme, hidden-amount, or search preferences.
+- SpendTide v1 backups are **unencrypted plaintext JSON** with suggested name `spendtide-backup-YYYYMMDD-HHmmss.json`, `formatVersion = 1`, and `currency = CNY`. They contain every category (including archived categories), every record, and the current global budget, but not theme, hidden-amount, search preferences, or local record flags.
 - Export writes a complete temporary file first and then copies it to the SAF destination. Import shows a read-only preview before a single Room transaction writes accepted rows; the DataStore budget step is separate and reports failures with a retry.
 - The monthly budget is global, with no per-month snapshots. Remaining budget is the budget minus the selected month's expenses; income does not change it.
 - With hidden amounts enabled, amounts, budgets, percentages, chart values, and accessibility descriptions are all masked. The statistics donut, ranking values, and trend are replaced with neutral content; category names may remain visible without values or shares. Temporary reveal state is not persisted.
@@ -130,7 +140,8 @@ SpendTide is a single-module Android app:
 
 ## Known limitations
 
-- Automated validation and screenshots use Robolectric/Compose simulations; no physical device or emulator was connected. Real SAF providers, real Mine backups, TalkBack speech, OEM font scaling, tablet/wide visual layouts, predictive-back animation, and launcher icon masks still need device verification.
+- Automated validation, screenshots, and interaction previews use Robolectric/Compose simulations. Real-device behavior for the final direct-record-action and visual changes (gesture feel, TalkBack speech, OEM font scaling, system SAF providers, real Mine backups, tablet/wide layouts, predictive-back animation, and launcher icon masks) remains outside the committed automated evidence and should be checked on a device.
+- The deletion Snackbar undo is transient: leaving the list or recreating the activity can remove the undo opportunity. Record flags are local preferences and are not included in v1 backups or Mine migration.
 - Debug builds only. Release signing, store distribution, cloud sync, multi-currency support, and encrypted backups are not included.
 - English import previews show localized reason categories and row numbers for illegal/reference-conflict rows; field-specific detailed messages are shown only in Simplified Chinese.
 - The 200% font-scale captures use Compose's 2.0 font scale at a 360dp viewport; actual system font scaling and very large displays should be checked on a device.
@@ -164,7 +175,7 @@ The [quality-gate workflow](.github/workflows/ci.yml) runs on pushes to `main` a
 
 ### Screenshot baselines
 
-Roborazzi writes and verifies the 72 PNG files in [docs/screenshots](docs/screenshots/), including the 24 large-font accessibility captures. Use `:app:recordRoborazziDebug` when intentionally updating them, and review the diff before committing. The CI workflow currently does not run image comparison because rendered text depends on the host font stack; run `verifyRoborazziDebug` locally in a consistent environment when changing UI.
+Roborazzi writes and verifies the 72 PNG files in [docs/screenshots](docs/screenshots/), including the 24 large-font accessibility captures. Use `:app:recordRoborazziDebug` when intentionally updating them, and review the diff before committing. The CI workflow currently does not run image comparison because rendered text depends on the host font stack; run `verifyRoborazziDebug` locally in a consistent environment when changing UI. Screenshot tests pin the Robolectric runtime to SDK 36 (while the app still targets SDK 37) to avoid a known first-frame capture problem in the pinned Robolectric 4.18.1; see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Status and roadmap
 
@@ -173,15 +184,18 @@ Implemented in this snapshot:
 - Add, edit, and delete expense/income records.
 - Built-in category selection, amount keypad, date/time, and notes.
 - Bills timeline, monthly and today summaries, and budget remaining.
-- Search with recent searches.
+- Direct record actions: tap opens details, swipe-left deletes with a Snackbar undo, and a long-press quick menu marks or deletes; search results share the same actions.
+- Live search while typing, with recent searches written on explicit submit.
+- Local record flags (not included in backups or Mine migration).
 - Global hidden amounts with temporary reveal.
 - Monthly budget and hide-amount settings.
-- Category management with reordering, archive/restore, and localized built-in names.
+- Category management with reordering, archive/restore, and localized built-in names, also reachable from the record editor in an in-page sheet.
 - Monthly/yearly statistics with category charts, rankings, and trends.
 - Mine legacy migration plus SpendTide v1 backup import/export.
 - Theme selection, Android 12+ dynamic color, and about/privacy/license information.
 - English/Simplified Chinese and system light/dark appearance.
 - Self-drawn adaptive launcher icon with round and monochrome layers.
+- Final visual polish: shared shape/typography tokens, hero surfaces, unified icon set, and refreshed app icon.
 - Accessibility and large-font verification, touch-target checks, and final documentation.
 
 Not included in this snapshot:

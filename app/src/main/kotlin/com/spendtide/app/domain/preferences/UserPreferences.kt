@@ -14,4 +14,5 @@ data class UserPreferences(
     val recentSearches: List<String> = emptyList(),
     val lastExpenseCategoryId: String? = null,
     val lastIncomeCategoryId: String? = null,
+    val markedRecordIds: Set<String> = emptySet(),
 )

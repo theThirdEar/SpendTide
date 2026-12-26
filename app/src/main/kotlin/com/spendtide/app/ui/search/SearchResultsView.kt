@@ -26,6 +26,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.spendtide.app.R
 import com.spendtide.app.ui.bills.BillsRecordRow
+import com.spendtide.app.ui.bills.RecordRowCallbacks
+import com.spendtide.app.ui.bills.RecordRowData
 import com.spendtide.app.ui.icons.SpendTideIcons
 
 @Composable
@@ -52,18 +54,27 @@ internal fun SearchResultsView(
             LazyColumn(
                 modifier = modifier.fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(
                     items = state.results,
                     key = { record -> record.id },
                 ) { record ->
                     BillsRecordRow(
-                        record = record,
-                        category = state.categories[record.categoryId],
-                        visible = !state.hideMoney || state.revealMoney,
-                        zone = state.zone,
-                        onClick = { actions.onOpenRecord(record.id) },
+                        data =
+                            RecordRowData(
+                                record = record,
+                                category = state.categories[record.categoryId],
+                                marked = record.id in state.markedRecordIds,
+                                visible = !state.hideMoney || state.revealMoney,
+                                zone = state.zone,
+                            ),
+                        callbacks =
+                            RecordRowCallbacks(
+                                onClick = { actions.onOpenRecord(record.id) },
+                                onDelete = { actions.onDeleteRecord(record.id) },
+                                onToggleMarked = { actions.onToggleMarked(record.id) },
+                            ),
                     )
                 }
             }

@@ -33,7 +33,7 @@ internal fun MoneyText(
     Text(
         text = shown,
         modifier = semanticsModifier,
-        style = style,
+        style = style.copy(fontFeatureSettings = "tnum"),
         color = color,
     )
 }

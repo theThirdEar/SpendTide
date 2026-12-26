@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -14,14 +15,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -41,6 +45,8 @@ import com.spendtide.app.R
 import com.spendtide.app.domain.backup.LedgerCategory
 import com.spendtide.app.ui.components.CategoryBadge
 import com.spendtide.app.ui.components.categoryDisplayName
+import com.spendtide.app.ui.icons.SpendTideIcons
+import com.spendtide.app.ui.theme.SpendTideShapes
 
 private const val CATEGORY_ROWS = 2
 private const val LARGE_FONT_SCALE_1_3 = 1.3f
@@ -52,6 +58,85 @@ private const val CATEGORY_LABEL_MAX_LINES_DEFAULT = 1
 private const val CATEGORY_LABEL_MAX_LINES_LARGE = 2
 private val CATEGORY_PAGER_HEIGHT_DEFAULT = 160.dp
 private val CATEGORY_PAGER_HEIGHT_LARGE_FONT = 240.dp
+
+@Composable
+internal fun RecordEditorCategorySection(
+    categories: List<LedgerCategory>,
+    selectedCategoryId: String?,
+    onCategorySelected: (String) -> Unit,
+    onManageCategories: () -> Unit,
+) {
+    val largeFont = LocalDensity.current.fontScale >= LARGE_FONT_SCALE_1_3
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = if (largeFont) 4.dp else 8.dp, top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CategorySectionLabel(modifier = Modifier.weight(1f))
+            if (largeFont) {
+                IconButton(
+                    onClick = onManageCategories,
+                    modifier = Modifier.testTag("editor-manage-categories"),
+                ) {
+                    Icon(
+                        imageVector = SpendTideIcons.edit,
+                        contentDescription = stringResource(R.string.editor_categories_manage),
+                    )
+                }
+            } else {
+                ManageCategoriesButton(onClick = onManageCategories)
+            }
+        }
+        RecordEditorCategoryPager(
+            categories = categories,
+            selectedCategoryId = selectedCategoryId,
+            onCategorySelected = onCategorySelected,
+        )
+    }
+}
+
+@Composable
+private fun CategorySectionLabel(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.editor_categories_label),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun ManageCategoriesButton(onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.testTag("editor-manage-categories"),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+    ) {
+        Icon(
+            imageVector = SpendTideIcons.edit,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(stringResource(R.string.editor_categories_manage))
+    }
+}
+
+@Composable
+internal fun RecordEditorCategoryNoticeText(
+    notice: RecordEditorCategoryNotice,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = stringResource(notice.messageRes),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.testTag("editor-category-notice"),
+    )
+}
 
 @Composable
 internal fun RecordEditorCategoryPager(
@@ -164,7 +249,7 @@ private fun CategoryCell(
         modifier =
             modifier
                 .padding(4.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(SpendTideShapes.badge)
                 .background(background)
                 .selectable(
                     selected = selected,
@@ -174,11 +259,17 @@ private fun CategoryCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        CategoryBadge(category = category, size = 36.dp)
-        Spacer(Modifier.height(2.dp))
+        CategoryBadgeWithSelection(category = category, selected = selected)
+        Spacer(Modifier.height(4.dp))
         Text(
             text = displayName,
             style = MaterialTheme.typography.labelSmall,
+            color =
+                if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
             maxLines = maxLines,
             textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis,
@@ -189,6 +280,34 @@ private fun CategoryCell(
                     stepSize = 0.5.sp,
                 ),
         )
+    }
+}
+
+@Composable
+private fun CategoryBadgeWithSelection(
+    category: LedgerCategory,
+    selected: Boolean,
+) {
+    Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+        CategoryBadge(category = category, size = 36.dp)
+        if (selected) {
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .size(16.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = SpendTideIcons.check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(10.dp),
+                )
+            }
+        }
     }
 }
 

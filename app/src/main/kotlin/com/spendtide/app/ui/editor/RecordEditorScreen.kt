@@ -1,20 +1,25 @@
 @file:Suppress("FunctionNaming")
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package com.spendtide.app.ui.editor
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,21 +27,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.spendtide.app.R
+import com.spendtide.app.domain.backup.LedgerCategory
 import com.spendtide.app.ui.icons.SpendTideIcons
 import java.time.LocalDate
+
+private const val CATEGORY_SHEET_HEIGHT_FRACTION = 0.92f
 
 @Composable
 internal fun RecordEditorScreen(
     state: RecordEditorUiState,
     actions: RecordEditorActions,
+    categoryManagementContent: @Composable (onClose: () -> Unit) -> Unit = {},
 ) {
     var noteDialogOpen by rememberSaveable { mutableStateOf(false) }
     var dateDialogOpen by rememberSaveable { mutableStateOf(false) }
     var timeDialogOpen by rememberSaveable { mutableStateOf(false) }
+    var categorySheetOpen by rememberSaveable { mutableStateOf(false) }
     var pendingDateEpochDay by rememberSaveable { mutableStateOf<Long?>(null) }
     val currentZoned = state.occurredAt.atZone(state.zone)
     RecordEditorBody(
@@ -44,7 +55,14 @@ internal fun RecordEditorScreen(
         actions = actions,
         onNoteClick = { noteDialogOpen = true },
         onDateTimeClick = { dateDialogOpen = true },
+        onManageCategories = { categorySheetOpen = true },
     )
+    if (categorySheetOpen) {
+        RecordEditorCategorySheet(
+            onDismiss = { categorySheetOpen = false },
+            content = categoryManagementContent,
+        )
+    }
     if (noteDialogOpen) {
         RecordEditorNoteDialog(
             initialNote = state.note,
@@ -86,11 +104,33 @@ internal fun RecordEditorScreen(
 }
 
 @Composable
+private fun RecordEditorCategorySheet(
+    onDismiss: () -> Unit,
+    content: @Composable (onClose: () -> Unit) -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(CATEGORY_SHEET_HEIGHT_FRACTION)
+                    .testTag("editor-categories-sheet"),
+        ) {
+            content(onDismiss)
+        }
+    }
+}
+
+@Composable
 private fun RecordEditorBody(
     state: RecordEditorUiState,
     actions: RecordEditorActions,
     onNoteClick: () -> Unit,
     onDateTimeClick: () -> Unit,
+    onManageCategories: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         RecordEditorTopBar(isEditing = state.isEditing, onBack = actions.onBack)
@@ -113,6 +153,7 @@ private fun RecordEditorBody(
                     actions = actions,
                     onNoteClick = onNoteClick,
                     onDateTimeClick = onDateTimeClick,
+                    onManageCategories = onManageCategories,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 )
             }
@@ -121,11 +162,13 @@ private fun RecordEditorBody(
 }
 
 @Composable
+@Suppress("LongParameterList")
 private fun RecordEditorForm(
     state: RecordEditorUiState,
     actions: RecordEditorActions,
     onNoteClick: () -> Unit,
     onDateTimeClick: () -> Unit,
+    onManageCategories: () -> Unit,
     modifier: Modifier,
 ) {
     Column(modifier = modifier) {
@@ -141,10 +184,12 @@ private fun RecordEditorForm(
                     .verticalScroll(rememberScrollState()),
         ) {
             RecordEditorAmountHeader(state = state, actions = actions)
-            RecordEditorCategoryPager(
+            RecordEditorCategoryBlock(
                 categories = state.categories,
                 selectedCategoryId = state.selectedCategoryId,
+                categoryNotice = state.categoryNotice,
                 onCategorySelected = actions.onCategorySelected,
+                onManageCategories = onManageCategories,
             )
             state.categoryError?.let { error ->
                 RecordEditorErrorText(
@@ -181,6 +226,28 @@ private fun RecordEditorForm(
         RecordEditorKeypad(
             enabled = !state.isSaving,
             actions = actions,
+        )
+    }
+}
+
+@Composable
+private fun RecordEditorCategoryBlock(
+    categories: List<LedgerCategory>,
+    selectedCategoryId: String?,
+    categoryNotice: RecordEditorCategoryNotice?,
+    onCategorySelected: (String) -> Unit,
+    onManageCategories: () -> Unit,
+) {
+    RecordEditorCategorySection(
+        categories = categories,
+        selectedCategoryId = selectedCategoryId,
+        onCategorySelected = onCategorySelected,
+        onManageCategories = onManageCategories,
+    )
+    categoryNotice?.let { notice ->
+        RecordEditorCategoryNoticeText(
+            notice = notice,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
         )
     }
 }

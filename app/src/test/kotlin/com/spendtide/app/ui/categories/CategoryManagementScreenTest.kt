@@ -152,6 +152,40 @@ class CategoryManagementScreenTest {
     }
 
     @Test
+    fun builtinRenameAndIconChangeDispatchFromRowMenu() {
+        var renamedId: String? = null
+        var renamedTo: String? = null
+        var iconId: String? = null
+        var iconKey: String? = null
+        setContent(
+            actions =
+                CategoryManagementActions(
+                    onRename = { id, name ->
+                        renamedId = id
+                        renamedTo = name
+                    },
+                    onIconChanged = { id, key ->
+                        iconId = id
+                        iconKey = key
+                    },
+                ),
+        )
+
+        composeRule.onNodeWithTag("categories-more-food").performClick()
+        composeRule.onNodeWithText("重命名").performClick()
+        composeRule.onNodeWithTag("categories-name-input").performTextReplacement("美食")
+        composeRule.onNodeWithTag("categories-name-save").performClick()
+        assertEquals("food", renamedId)
+        assertEquals("美食", renamedTo)
+
+        composeRule.onNodeWithTag("categories-more-food").performClick()
+        composeRule.onNodeWithText("更换图标").performClick()
+        composeRule.onNodeWithTag("category-icon-card").performClick()
+        assertEquals("food", iconId)
+        assertEquals("card", iconKey)
+    }
+
+    @Test
     fun errorBannerShowsLocalizedMessageAndDismisses() {
         var dismissed = false
         setContent(

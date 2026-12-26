@@ -39,4 +39,6 @@ interface RecordRepository {
     ): LedgerRecord
 
     suspend fun delete(id: String)
+
+    suspend fun restore(record: LedgerRecord)
 }

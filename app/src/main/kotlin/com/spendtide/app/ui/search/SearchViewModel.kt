@@ -8,7 +8,13 @@ import com.spendtide.app.domain.preferences.UserPreferencesRepository
 import com.spendtide.app.domain.record.RecordRepository
 import com.spendtide.app.domain.search.matchingSearchCategoryIds
 import com.spendtide.app.domain.search.updatedRecentSearches
+import com.spendtide.app.ui.bills.DeletedRecordSnapshot
+import com.spendtide.app.ui.bills.RecordActionEvent
+import com.spendtide.app.ui.bills.RecordRowActionsController
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +30,7 @@ import java.time.ZoneId
 import javax.inject.Inject
 
 private const val STOP_TIMEOUT_MS = 5_000L
+private const val SEARCH_DEBOUNCE_MS = 250L
 
 @HiltViewModel
 internal class SearchViewModel
@@ -35,6 +42,14 @@ internal class SearchViewModel
         private val zone: ZoneId,
     ) : ViewModel() {
         private val local = MutableStateFlow(SearchLocalState())
+        private var searchJob: Job? = null
+        private val recordRowActions =
+            RecordRowActionsController(
+                recordRepository = recordRepository,
+                userPreferencesRepository = userPreferencesRepository,
+                scope = viewModelScope,
+            )
+        val events: Flow<RecordActionEvent> = recordRowActions.events
         private val categories =
             categoryRepository
                 .observeAll()
@@ -72,6 +87,7 @@ internal class SearchViewModel
                     submittedQuery = submitted,
                     results = if (snapshotMatches) snapshot.results else emptyList(),
                     categories = currentCategories.associateBy { it.id },
+                    markedRecordIds = preferences.markedRecordIds,
                     recentSearches = preferences.recentSearches,
                     hideMoney = preferences.hideMoney,
                     revealMoney = preferences.hideMoney && localState.revealMoney,
@@ -104,13 +120,25 @@ internal class SearchViewModel
 
         fun onQueryChanged(query: String) {
             local.update { it.copy(query = query, submittedQuery = null) }
+            searchJob?.cancel()
+            val normalized = query.trim()
+            if (normalized.isEmpty()) return
+            searchJob =
+                viewModelScope.launch {
+                    delay(SEARCH_DEBOUNCE_MS)
+                    if (local.value.query.trim() == normalized) {
+                        local.update { it.copy(submittedQuery = normalized) }
+                    }
+                }
         }
 
         fun onSearch() {
+            searchJob?.cancel()
             submitQuery(local.value.query)
         }
 
         fun onSelectRecent(query: String) {
+            searchJob?.cancel()
             submitQuery(query)
         }
 
@@ -130,6 +158,18 @@ internal class SearchViewModel
         fun toggleRevealMoney() {
             if (!uiState.value.hideMoney) return
             local.update { it.copy(revealMoney = !it.revealMoney) }
+        }
+
+        fun deleteRecord(recordId: String) {
+            recordRowActions.delete(recordId)
+        }
+
+        fun undoDelete(snapshot: DeletedRecordSnapshot) {
+            recordRowActions.undo(snapshot)
+        }
+
+        fun toggleMarked(recordId: String) {
+            recordRowActions.toggleMarked(recordId)
         }
 
         private fun submitQuery(query: String) {

@@ -13,6 +13,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -105,6 +106,33 @@ class UserPreferencesDataStoreTest {
             repository.setLastCategory(CategoryType.EXPENSE, null)
             assertNull(repository.current().lastExpenseCategoryId)
             assertEquals("income-id", repository.current().lastIncomeCategoryId)
+        }
+    }
+
+    @Test
+    fun markedRecordIdsAreEmptyByDefaultAndPersistAsASet() {
+        runBlocking {
+            assertTrue(repository.current().markedRecordIds.isEmpty())
+
+            repository.setMarkedRecordIds(setOf("a", "b"))
+
+            assertEquals(setOf("a", "b"), repository.current().markedRecordIds)
+        }
+    }
+
+    @Test
+    fun markedRecordIdsCanBeAddedRemovedAndCleared() {
+        runBlocking {
+            repository.setMarkedRecordIds(setOf("a", "b"))
+
+            repository.setMarkedRecordIds(repository.current().markedRecordIds + "c")
+            assertEquals(setOf("a", "b", "c"), repository.current().markedRecordIds)
+
+            repository.setMarkedRecordIds(repository.current().markedRecordIds - "a")
+            assertEquals(setOf("b", "c"), repository.current().markedRecordIds)
+
+            repository.setMarkedRecordIds(emptySet())
+            assertTrue(repository.current().markedRecordIds.isEmpty())
         }
     }
 }

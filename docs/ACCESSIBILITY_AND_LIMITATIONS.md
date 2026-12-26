@@ -24,6 +24,10 @@ single Compose activity.
   editable note/date controls expose descriptions; the numeric keypad has
   per-key labels; charts expose textual descriptions; hidden amounts mask
   semantics as well as visible text.
+- **Direct record actions:** record rows are tappable to open details, a
+  long-press opens a labeled quick menu, and swipe-left deletion can be undone
+  from a Snackbar. Custom accessibility actions expose mark/unmark and delete,
+  and a flagged record is announced as marked.
 - **Orientation and back:** the launcher activity does not lock orientation.
   Predictive back is opted in through the Android 13+ manifest callback;
   critical import confirmation guards its back navigation. End-to-end
@@ -74,11 +78,20 @@ budget has no budget action.
 
 ## Known limitations and unverified areas
 
-- **Device verification:** no physical Android device, ADB session, or
-  emulator was available in this verification environment. The UI tests,
-  screenshots, GIFs, and APK checks are automated or Robolectric-based.
-  Installation/startup, real SAF providers, real file permissions, and real
-  device rendering remain to be confirmed on a device.
+- **Device verification:** automated validation, screenshots, and interaction
+  previews use Robolectric/Compose simulations. Real-device behavior for the
+  final direct-record-action and visual changes (gesture feel, TalkBack speech,
+  OEM font scaling, system SAF providers, real Mine backups, tablet/wide
+  layouts, predictive-back animation, and launcher icon masks) is not part of
+  the committed automated evidence and should be checked on a device when
+  available.
+- **Record flags:** flags are stored only in local Preferences DataStore. They
+  are not included in SpendTide v1 backups and are not imported from Mine, so
+  moving devices or restoring a backup does not preserve them.
+- **Delete undo:** the undo opportunity is transient. Selecting undo immediately
+  after a swipe restores the exact record and its flag, but leaving the list,
+  rotating/recreating the activity, or letting the Snackbar expire removes the
+  undo entry while the record remains deleted.
 - **Real Mine backup:** imports are verified with synthetic Mine 0.5/0.6-style
   fixtures. No real user Mine backup is included; keep the original until the
   imported result is checked.
@@ -95,6 +108,11 @@ budget has no budget action.
   row-level illegal/reference-conflict details are rendered as a localized
   reason category and row number in English. Field-specific detailed messages
   are shown only in Simplified Chinese.
+- **Search and direct-action edges:** search matches after a short debounce;
+  while editing an existing query, previous results/history may briefly appear
+  before the new match arrives. At 200% font scale the record editor's category
+  management entry becomes a labeled icon button, and the 24 large-font
+  screenshots do not include transient menus or sheets.
 - **Export overwrite:** if you choose an existing document as the export
   destination, the SAF provider may replace it. If copying fails, SpendTide
   attempts to delete the target as a partial file, but cross-provider atomic
@@ -105,5 +123,7 @@ budget has no budget action.
   Store distribution are out of scope.
 
 The earlier public `v0.1.0` tag is an initial Stage 3 preview. The final 1.0.0
-source snapshot includes categories, statistics, the complete settings/about
-experience, Mine migration, and SpendTide v1 import/export.
+source snapshot includes direct record actions, local record flags, in-page
+category management, the final visual polish, categories, statistics, the
+complete settings/about experience, Mine migration, and SpendTide v1
+import/export.

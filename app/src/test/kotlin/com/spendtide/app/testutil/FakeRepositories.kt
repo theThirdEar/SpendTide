@@ -166,6 +166,8 @@ class FakeRecordRepository(
 ) : RecordRepository {
     private val records = MutableStateFlow(initial)
     private var nextId = 1
+    var deleteFailure: Throwable? = null
+    var restoreFailure: Throwable? = null
 
     override fun observeAll(): Flow<List<LedgerRecord>> = records
 
@@ -244,7 +246,14 @@ class FakeRecordRepository(
     }
 
     override suspend fun delete(id: String) {
+        deleteFailure?.let { throw it }
         records.value = records.value.filterNot { it.id == id }
+    }
+
+    override suspend fun restore(record: LedgerRecord) {
+        restoreFailure?.let { throw it }
+        check(records.value.none { it.id == record.id }) { "Record ${record.id} already exists" }
+        records.value = records.value + record
     }
 
     private companion object {
@@ -294,6 +303,10 @@ class FakeUserPreferencesRepository(
             } else {
                 state.value.copy(lastIncomeCategoryId = categoryId)
             }
+    }
+
+    override suspend fun setMarkedRecordIds(ids: Set<String>) {
+        state.value = state.value.copy(markedRecordIds = ids)
     }
 }
 

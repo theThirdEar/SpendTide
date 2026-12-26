@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.spendtide.app.ui.categories.CategoryManagementDestination
 
 @Composable
 internal fun RecordEditorDestination(
@@ -37,5 +38,11 @@ internal fun RecordEditorDestination(
                 onToggleReveal = viewModel::toggleRevealMoney,
                 onSave = viewModel::save,
             ),
+        categoryManagementContent = { onClose ->
+            CategoryManagementDestination(
+                onBack = onClose,
+                initialType = state.type,
+            )
+        },
     )
 }

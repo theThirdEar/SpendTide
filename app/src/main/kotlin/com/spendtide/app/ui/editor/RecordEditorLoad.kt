@@ -72,10 +72,19 @@ internal fun buildInitialRecordEditorState(request: RecordEditorInitialRequest):
     val amount = draftAmount(handle, record, hasDraft)
     val occurredAt = draftOccurredAt(handle, record, hasDraft, request.clock.instant())
     val note = draftNote(handle, record, hasDraft)
-    val storedCategoryId = draftCategoryId(handle, record, hasDraft)
+    val requestedCategoryId = draftCategoryId(handle, record, hasDraft)
     val categories = availableRecordEditorCategories(type, request.categories, record)
-    val selectedCategoryId =
-        storedCategoryId ?: preferredRecordEditorCategoryId(type, request.categories, request.preferences)
+    val requestedAvailable =
+        requestedCategoryId != null && categories.any { category -> category.id == requestedCategoryId }
+    val preferredCategoryId =
+        preferredRecordEditorCategoryId(type, request.categories, request.preferences)
+    val selectedCategoryId = if (requestedAvailable) requestedCategoryId else preferredCategoryId
+    val categoryNotice =
+        when {
+            requestedCategoryId == null || requestedAvailable -> null
+            preferredCategoryId != null -> RecordEditorCategoryNotice.FALLBACK
+            else -> RecordEditorCategoryNotice.CLEARED
+        }
     return RecordEditorUiState(
         isEditing = request.recordId != null,
         isLoading = false,
@@ -83,6 +92,7 @@ internal fun buildInitialRecordEditorState(request: RecordEditorInitialRequest):
         amount = amount,
         selectedCategoryId = selectedCategoryId,
         categories = categories,
+        categoryNotice = categoryNotice,
         occurredAt = occurredAt,
         note = note,
         hideMoney = request.preferences.hideMoney,

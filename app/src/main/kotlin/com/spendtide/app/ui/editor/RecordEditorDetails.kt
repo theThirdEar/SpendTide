@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,6 +30,7 @@ import com.spendtide.app.R
 import com.spendtide.app.ui.components.formatDate
 import com.spendtide.app.ui.components.formatTime
 import com.spendtide.app.ui.icons.SpendTideIcons
+import com.spendtide.app.ui.theme.SpendTideShapes
 import java.time.Instant
 import java.time.ZoneId
 
@@ -97,7 +97,7 @@ private fun NoteButton(
                 .heightIn(min = 48.dp)
                 .testTag("editor-note")
                 .semantics { contentDescription = description },
-        shape = RoundedCornerShape(16.dp),
+        shape = SpendTideShapes.field,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Row(
@@ -112,6 +112,7 @@ private fun NoteButton(
                 imageVector = SpendTideIcons.edit,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.width(8.dp))
             Text(
@@ -148,7 +149,7 @@ private fun DateTimeButton(
                 .heightIn(min = 48.dp)
                 .testTag("editor-date-time")
                 .semantics { contentDescription = description },
-        shape = RoundedCornerShape(16.dp),
+        shape = SpendTideShapes.field,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Row(
@@ -162,6 +163,7 @@ private fun DateTimeButton(
                 imageVector = SpendTideIcons.calendar,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.width(6.dp))
             Column(horizontalAlignment = Alignment.End) {

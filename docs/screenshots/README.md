@@ -14,6 +14,10 @@ This directory contains 72 golden screenshots:
 The files are produced by the Robolectric + Compose + Roborazzi tests in
 `app/src/test/kotlin/com/spendtide/app/screenshots/` using local test fixtures.
 They are documentation and screenshot baselines, not real-device captures.
+The final 1.0.0 snapshot re-recorded all 72 baselines with the final visual
+polish; the Bills and Search fixtures include a flagged record so the local flag
+marker is visible. Screenshot tests pin the Robolectric runtime to SDK 36 while
+the app targets SDK 37; see [DEVELOPMENT.md](../DEVELOPMENT.md).
 
 The test configuration points `spendtide.screenshotDir` at this directory.
 Compare the current UI with these baselines using:

@@ -1,20 +1,19 @@
-@file:Suppress("FunctionNaming")
+@file:Suppress("FunctionNaming", "TooManyFunctions")
 
 package com.spendtide.app.ui.detail
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -23,6 +22,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,10 +44,12 @@ import com.spendtide.app.R
 import com.spendtide.app.domain.category.CategoryType
 import com.spendtide.app.ui.components.CategoryBadge
 import com.spendtide.app.ui.components.MoneyText
+import com.spendtide.app.ui.components.SpendTideHeroCard
 import com.spendtide.app.ui.components.categoryDisplayName
 import com.spendtide.app.ui.components.formatDateTime
 import com.spendtide.app.ui.components.formatSignedAmount
 import com.spendtide.app.ui.icons.SpendTideIcons
+import com.spendtide.app.ui.theme.SpendTideShapes
 
 @Composable
 internal fun RecordDetailScreen(
@@ -137,7 +139,6 @@ private fun RecordDetailContent(
     actions: RecordDetailActions,
     modifier: Modifier,
 ) {
-    val record = state.record ?: return
     Column(modifier = modifier) {
         Column(
             modifier =
@@ -146,8 +147,7 @@ private fun RecordDetailContent(
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
         ) {
-            RecordDetailAmountHeader(state = state, actions = actions)
-            RecordDetailTypeChip(type = record.type)
+            RecordDetailHero(state = state, actions = actions)
             RecordDetailInfoCard(state = state)
             if (state.deleteFailed) {
                 Text(
@@ -182,39 +182,90 @@ private fun RecordDetailContent(
 }
 
 @Composable
-private fun RecordDetailAmountHeader(
+private fun RecordDetailHero(
     state: RecordDetailUiState,
     actions: RecordDetailActions,
 ) {
     val record = state.record ?: return
     val locale = LocalConfiguration.current.locales[0]
     val visible = !state.hideMoney || state.revealMoney
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
+    val income = record.type == CategoryType.INCOME
+    SpendTideHeroCard(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        containerColor =
+            if (income) {
+                MaterialTheme.colorScheme.tertiaryContainer
+            } else {
+                MaterialTheme.colorScheme.primaryContainer
+            },
+        contentColor =
+            if (income) {
+                MaterialTheme.colorScheme.onTertiaryContainer
+            } else {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            },
+        accentColor =
+            if (income) {
+                MaterialTheme.colorScheme.tertiary
+            } else {
+                MaterialTheme.colorScheme.primary
+            },
     ) {
+        Row(
+            modifier = Modifier.testTag("detail-category"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CategoryBadge(
+                category = state.category,
+                size = 40.dp,
+                containerColor = LocalContentColor.current.copy(alpha = 0.12f),
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = categoryDisplayName(state.category),
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.height(12.dp))
         MoneyText(
             display = formatSignedAmount(record.amountMinor, record.type, locale),
             visible = visible,
             modifier = Modifier.testTag("detail-amount"),
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineLarge,
         )
-        if (state.hideMoney) {
-            val labelRes =
-                if (state.revealMoney) {
-                    R.string.action_hide_amounts
-                } else {
-                    R.string.action_show_amounts
-                }
-            IconButton(onClick = actions.onToggleReveal) {
-                Icon(
-                    imageVector =
-                        if (state.revealMoney) SpendTideIcons.visibilityOff else SpendTideIcons.visibility,
-                    contentDescription = stringResource(labelRes),
-                )
-            }
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RecordDetailTypeChip(type = record.type)
+            Spacer(Modifier.weight(1f))
+            RecordDetailRevealButton(state = state, actions = actions)
         }
+    }
+}
+
+@Composable
+private fun RecordDetailRevealButton(
+    state: RecordDetailUiState,
+    actions: RecordDetailActions,
+) {
+    if (!state.hideMoney) return
+    val labelRes =
+        if (state.revealMoney) {
+            R.string.action_hide_amounts
+        } else {
+            R.string.action_show_amounts
+        }
+    IconButton(onClick = actions.onToggleReveal) {
+        Icon(
+            imageVector =
+                if (state.revealMoney) {
+                    SpendTideIcons.visibilityOff
+                } else {
+                    SpendTideIcons.visibility
+                },
+            contentDescription = stringResource(labelRes),
+        )
     }
 }
 
@@ -222,23 +273,10 @@ private fun RecordDetailAmountHeader(
 private fun RecordDetailTypeChip(type: CategoryType) {
     val isIncome = type == CategoryType.INCOME
     Surface(
-        modifier =
-            Modifier
-                .padding(horizontal = 16.dp)
-                .testTag("detail-type"),
+        modifier = Modifier.testTag("detail-type"),
         shape = CircleShape,
-        color =
-            if (isIncome) {
-                MaterialTheme.colorScheme.tertiaryContainer
-            } else {
-                MaterialTheme.colorScheme.primaryContainer
-            },
-        contentColor =
-            if (isIncome) {
-                MaterialTheme.colorScheme.onTertiaryContainer
-            } else {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            },
+        color = LocalContentColor.current.copy(alpha = 0.12f),
+        contentColor = LocalContentColor.current,
     ) {
         Text(
             text =
@@ -260,24 +298,10 @@ private fun RecordDetailInfoCard(state: RecordDetailUiState) {
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-        shape = RoundedCornerShape(24.dp),
+        shape = SpendTideShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.testTag("detail-category"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CategoryBadge(category = state.category, size = 40.dp)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = categoryDisplayName(state.category),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
             Row(
                 modifier = Modifier.testTag("detail-date-time"),
                 verticalAlignment = Alignment.CenterVertically,
@@ -286,6 +310,7 @@ private fun RecordDetailInfoCard(state: RecordDetailUiState) {
                     imageVector = SpendTideIcons.calendar,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(
@@ -310,6 +335,7 @@ private fun RecordDetailNoteRow(note: String) {
             imageVector = SpendTideIcons.edit,
             contentDescription = null,
             modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.width(12.dp))
         Text(

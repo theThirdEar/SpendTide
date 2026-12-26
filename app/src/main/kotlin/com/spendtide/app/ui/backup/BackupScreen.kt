@@ -13,9 +13,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -64,6 +65,7 @@ import com.spendtide.app.ui.components.MoneyText
 import com.spendtide.app.ui.components.categoryDisplayName
 import com.spendtide.app.ui.components.formatDateTime
 import com.spendtide.app.ui.icons.SpendTideIcons
+import com.spendtide.app.ui.theme.SpendTideShapes
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
@@ -162,7 +164,7 @@ private fun BackupTopBar(
         }
         Text(
             text = stringResource(R.string.backup_title),
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f),
         )
         if (state.hideMoney) {
@@ -216,6 +218,12 @@ private fun BackupIdleContent(
                 onClick = actions.onPickMineFile,
                 modifier = Modifier.fillMaxWidth().testTag("backup-mine-import"),
             ) {
+                Icon(
+                    imageVector = SpendTideIcons.importData,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.backup_mine_choose))
             }
         }
@@ -224,6 +232,12 @@ private fun BackupIdleContent(
                 onClick = actions.onPickSpendTideFile,
                 modifier = Modifier.fillMaxWidth().testTag("backup-v1-import"),
             ) {
+                Icon(
+                    imageVector = SpendTideIcons.importData,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.backup_v1_import))
             }
             Spacer(Modifier.height(8.dp))
@@ -232,6 +246,12 @@ private fun BackupIdleContent(
                 enabled = state.exportState !is BackupExportState.Exporting,
                 modifier = Modifier.fillMaxWidth().testTag("backup-v1-export"),
             ) {
+                Icon(
+                    imageVector = SpendTideIcons.exportData,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.backup_v1_export))
             }
         }
@@ -789,7 +809,7 @@ private fun BackupSectionCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = SpendTideShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {

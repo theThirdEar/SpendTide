@@ -120,6 +120,25 @@ class RecordDetailViewModelTest {
         }
 
     @Test
+    fun deleteRemovesOnlyTheDeletedRecordsMark() =
+        runTest {
+            val preferences =
+                FakeUserPreferencesRepository(
+                    UserPreferences(markedRecordIds = setOf(record.id, "other-record")),
+                )
+            val viewModel = createViewModel(preferences = preferences)
+
+            viewModel.events.test {
+                viewModel.delete()
+                assertEquals(RecordDetailEvent.Deleted, awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+
+            assertEquals(setOf("other-record"), preferences.state.value.markedRecordIds)
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
     fun externalDeletionUpdatesStateToMissing() =
         runTest {
             val records = fakeRecordRepository(listOf(record))

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -14,12 +15,20 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import com.spendtide.app.core.Money
 import com.spendtide.app.domain.category.CategoryType
 import com.spendtide.app.testutil.ledgerCategory
 import com.spendtide.app.testutil.ledgerRecord
+import com.spendtide.app.ui.bills.DeletedRecordSnapshot
+import com.spendtide.app.ui.bills.RecordActionEvent
 import com.spendtide.app.ui.theme.SpendTideTheme
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -173,13 +182,81 @@ class SearchScreenTest {
         assertTrue(toggled)
     }
 
+    @Test
+    fun swipingSearchResultLeftDeletesItWithoutOpeningIt() {
+        var deletedId: String? = null
+        var openedId: String? = null
+        setContent(
+            state = resultState,
+            actions =
+                SearchActions(
+                    onOpenRecord = { openedId = it },
+                    onDeleteRecord = { deletedId = it },
+                ),
+        )
+
+        composeRule.onNodeWithTag("bills-record-lunch").performTouchInput { swipeLeft() }
+        composeRule.waitForIdle()
+
+        assertEquals("lunch", deletedId)
+        assertNull(openedId)
+    }
+
+    @Test
+    fun longPressSearchResultShowsMarkMenuWithoutOpeningIt() {
+        var toggledId: String? = null
+        var openedId: String? = null
+        setContent(
+            state = resultState,
+            actions =
+                SearchActions(
+                    onOpenRecord = { openedId = it },
+                    onToggleMarked = { toggledId = it },
+                ),
+        )
+
+        composeRule.onNodeWithTag("bills-record-lunch").performTouchInput { longClick() }
+        composeRule.onNodeWithTag("bills-record-menu-mark-lunch").assertIsDisplayed().performClick()
+
+        assertEquals("lunch", toggledId)
+        assertNull(openedId)
+        composeRule.onNodeWithTag("bills-record-menu-mark-lunch").assertDoesNotExist()
+    }
+
+    @Test
+    fun markedSearchResultShowsFlagIconAndExposesCustomActions() {
+        setContent(state = resultState.copy(markedRecordIds = setOf("lunch")))
+
+        composeRule.onNodeWithTag("bills-record-marked-lunch", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("已标记", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun deletedSearchResultShowsSnackbarWhoseUndoDispatchesTheSnapshot() {
+        val snapshot = DeletedRecordSnapshot(record = record, wasMarked = true)
+        var undone: DeletedRecordSnapshot? = null
+        setContent(
+            state = resultState,
+            actions = SearchActions(onUndoDelete = { undone = it }),
+            events = flowOf(RecordActionEvent.RecordDeleted(snapshot)),
+        )
+
+        composeRule.onNodeWithText("已删除这笔账单").assertIsDisplayed()
+        assertNull(undone)
+        composeRule.onNodeWithText("撤销").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(snapshot, undone)
+    }
+
     private fun setContent(
         state: SearchUiState,
         actions: SearchActions = SearchActions(),
+        events: Flow<RecordActionEvent> = emptyFlow(),
     ) {
         composeRule.setContent {
             SpendTideTheme {
-                SearchScreen(state = state, actions = actions)
+                SearchScreen(state = state, actions = actions, events = events)
             }
         }
     }

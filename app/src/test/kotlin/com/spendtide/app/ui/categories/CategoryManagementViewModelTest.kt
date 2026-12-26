@@ -192,6 +192,89 @@ class CategoryManagementViewModelTest {
             viewModel.viewModelScope.cancel()
         }
 
+    @Test
+    fun builtinDefaultCategoryCanBeRenamedIconChangedAndReset() =
+        runTest {
+            val repository =
+                FakeCategoryRepository(
+                    listOf(
+                        category("food", CategoryType.EXPENSE, "CanYin", sortOrder = 0),
+                        category("salary", CategoryType.INCOME, "XinZi", sortOrder = 1),
+                    ),
+                )
+            val viewModel = CategoryManagementViewModel(repository)
+
+            viewModel.uiState.test {
+                awaitState { !it.isLoading }
+
+                viewModel.rename("food", "美食")
+                val renamed =
+                    awaitState { it.active.any { category -> category.id == "food" && category.name == "美食" } }
+                assertEquals("CanYin", renamed.active.first { it.id == "food" }.builtinKey)
+                assertEquals(
+                    "美食",
+                    repository.categories.value
+                        .first { it.id == "food" }
+                        .name,
+                )
+
+                viewModel.changeIcon("food", "card")
+                awaitState { it.active.any { category -> category.id == "food" && category.iconKey == "card" } }
+                assertEquals(
+                    "card",
+                    repository.categories.value
+                        .first { it.id == "food" }
+                        .iconKey,
+                )
+
+                viewModel.rename("food", null)
+                val reset =
+                    awaitState { it.active.any { category -> category.id == "food" && category.name == null } }
+                assertEquals("CanYin", reset.active.first { it.id == "food" }.builtinKey)
+                assertNull(
+                    repository.categories.value
+                        .first { it.id == "food" }
+                        .name,
+                )
+
+                cancelAndIgnoreRemainingEvents()
+            }
+            viewModel.viewModelScope.cancel()
+        }
+
+    @Test
+    fun createAddsCategoryOnlyToTheSelectedType() =
+        runTest {
+            val repository =
+                FakeCategoryRepository(
+                    listOf(
+                        category("food", CategoryType.EXPENSE, "CanYin", sortOrder = 0),
+                        category("salary", CategoryType.INCOME, "XinZi", sortOrder = 1),
+                    ),
+                )
+            val viewModel = CategoryManagementViewModel(repository)
+
+            viewModel.uiState.test {
+                awaitState { !it.isLoading }
+                viewModel.selectType(CategoryType.INCOME)
+                awaitState { it.selectedType == CategoryType.INCOME }
+
+                viewModel.create("奖金")
+                val bonus =
+                    awaitState { it.active.any { category -> category.name == "奖金" } }
+                        .active
+                        .first { it.name == "奖金" }
+                assertEquals(CategoryType.INCOME, bonus.type)
+
+                viewModel.selectType(CategoryType.EXPENSE)
+                val expense = awaitState { it.selectedType == CategoryType.EXPENSE }
+                assertTrue(expense.active.none { category -> category.name == "奖金" })
+                assertTrue(expense.archived.none { category -> category.name == "奖金" })
+                cancelAndIgnoreRemainingEvents()
+            }
+            viewModel.viewModelScope.cancel()
+        }
+
     private suspend fun CategoryTurbine.awaitState(predicate: CategoryPredicate): CategoryManagementUiState {
         while (true) {
             val state = awaitItem()

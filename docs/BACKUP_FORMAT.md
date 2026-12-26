@@ -124,7 +124,8 @@ rolled back.
 
 - The file contains all categories (including archived ones), all records, and
   the current global monthly budget (or `null`). Theme, hidden-amount state,
-  search history, and other app preferences are not exported.
+  search history, local record flags, and other app preferences are not
+  exported. Imports never add or clear local record flags.
 - SpendTide writes the complete JSON to a temporary cache file first, then
   copies it to the SAF destination. Success is shown only after copy, flush,
   and close succeed.

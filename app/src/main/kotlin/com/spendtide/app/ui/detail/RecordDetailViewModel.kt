@@ -33,7 +33,7 @@ internal class RecordDetailViewModel
     constructor(
         private val recordRepository: RecordRepository,
         categoryRepository: CategoryRepository,
-        userPreferencesRepository: UserPreferencesRepository,
+        private val userPreferencesRepository: UserPreferencesRepository,
         savedStateHandle: SavedStateHandle,
         private val zone: ZoneId,
     ) : ViewModel() {
@@ -94,6 +94,7 @@ internal class RecordDetailViewModel
             viewModelScope.launch {
                 try {
                     recordRepository.delete(id)
+                    removeRecordMark(id)
                     transient.update { it.copy(isDeleting = false) }
                     _events.send(RecordDetailEvent.Deleted)
                 } catch (error: CancellationException) {
@@ -101,6 +102,20 @@ internal class RecordDetailViewModel
                 } catch (_: Exception) {
                     transient.update { it.copy(isDeleting = false, deleteFailed = true) }
                 }
+            }
+        }
+
+        private suspend fun removeRecordMark(id: String) {
+            try {
+                val marked = userPreferencesRepository.current().markedRecordIds
+                if (id in marked) {
+                    userPreferencesRepository.setMarkedRecordIds(marked - id)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                // The record is already deleted; a stale preference id is harmless and is
+                // hidden by the UI. Do not report the successful deletion as failed.
             }
         }
 

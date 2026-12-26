@@ -16,6 +16,7 @@ internal data class BillsUiState(
     val budgetRemainingMinor: Long? = null,
     val categories: Map<String, LedgerCategory> = emptyMap(),
     val dayGroups: List<BillsDayGroup> = emptyList(),
+    val markedRecordIds: Set<String> = emptySet(),
     val hideMoney: Boolean = false,
     val revealMoney: Boolean = false,
     val isLoading: Boolean = true,
@@ -30,5 +31,8 @@ internal data class BillsActions(
     val onAddRecord: () -> Unit = {},
     val onSearch: () -> Unit = {},
     val onOpenRecord: (String) -> Unit = {},
+    val onDeleteRecord: (String) -> Unit = {},
+    val onToggleMarked: (String) -> Unit = {},
+    val onUndoDelete: (DeletedRecordSnapshot) -> Unit = {},
     val onOpenSettings: () -> Unit = {},
 )
