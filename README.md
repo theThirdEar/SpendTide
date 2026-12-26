@@ -4,9 +4,13 @@
 
 A local-first, offline Android expense tracker built with Kotlin and Jetpack Compose.
 
-> **Project status:** Stage 4 development snapshot (unreleased), under active development. Core expense tracking, category management, statistics, budgets, search, backup import/export, additional settings, and privacy controls are implemented. The initial preview release **v0.1.0** contains an earlier Stage 3 snapshot.
+<p align="center">
+  <img src="docs/branding/app-icon.png" width="96" height="96" alt="SpendTide app icon">
+</p>
 
-The first preview is tagged `v0.1.0` and contains source and documentation only; no prebuilt APK is attached. The current `main` line includes unreleased Stage 4 changes that are not part of that tag.
+> **Project status:** Final 1.0.0 development snapshot. Expense tracking, category management, statistics, budgets, search, Mine migration, SpendTide backup import/export, settings, privacy controls, accessibility checks, and the app icon are implemented. The earlier public preview tag **v0.1.0** contains a Stage 3 snapshot and does not include these final changes.
+
+The `v0.1.0` preview tag contains source and documentation only; no prebuilt APK is attached. The 1.0.0 source snapshot is newer than that tag.
 
 ## Preview
 
@@ -27,9 +31,13 @@ The first preview is tagged `v0.1.0` and contains source and documentation only;
     <td align="center"><img src="docs/screenshots/zh/backup-preview-light.png" width="260" alt="SpendTide backup import preview in the light theme"><br><sub>Backup preview — light, Chinese</sub></td>
     <td align="center"><img src="docs/screenshots/en/backup-mine-preview-light.png" width="260" alt="Mine backup migration preview in the light theme"><br><sub>Mine preview — light, English</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/accessibility/zh/bills-light.png" width="260" alt="Bills screen at 200% font scale"><br><sub>Bills — 200% font scale, Chinese</sub></td>
+    <td align="center"><img src="docs/screenshots/accessibility/en/settings-light.png" width="260" alt="Settings screen at 200% font scale"><br><sub>Settings — 200% font scale, English</sub></td>
+  </tr>
 </table>
 
-All 48 screenshots (12 screens × English/Simplified Chinese × light/dark) are in [docs/screenshots](docs/screenshots/).
+There are 72 golden screenshots in [docs/screenshots](docs/screenshots/): 48 standard captures (12 screens × English/Simplified Chinese × light/dark) and 24 large-font accessibility captures (12 screens × English/Simplified Chinese at 200% font scale).
 
 ### Interaction previews
 
@@ -59,6 +67,8 @@ These GIFs are step-state animations generated from Robolectric + Compose intera
 - **Theme and settings**: system/light/dark theme, Material You dynamic color on Android 12+, monthly budget, hidden amounts, category management, import/export, and about/privacy/license information.
 - **Privacy controls**: hide all amounts and temporarily reveal them. The temporary reveal state is not persisted across process recreation.
 - **English and Simplified Chinese** resources, with light/dark UI following the system theme.
+- **Accessibility**: 48dp touch targets, 200% font-scale layouts, TalkBack labels, hidden-amount semantics, no orientation lock, and Android 13+ predictive-back opt-in.
+- **Self-drawn app icon**: an adaptive icon with round and monochrome (themed-icon) layers.
 - **Local-first storage** using Room and Preferences DataStore.
 - **No accounts, no ads, no analytics, and no network access.** The app declares no runtime permissions and has no `INTERNET` permission.
 
@@ -85,7 +95,7 @@ The app is not a substitute for device-level security; protect access to your un
 | Dependency injection | Hilt |
 | Serialization | kotlinx.serialization |
 | Testing | JUnit, Robolectric, Compose UI Test, Turbine, Room Testing, Roborazzi |
-| Build | Gradle 9.6.0, Android Gradle Plugin 9.5.3, Java 21 toolchain |
+| Build | Gradle 9.6.0, Android Gradle Plugin 9.5.3, Eclipse Temurin JDK 21.0.13.1+2, Java 17 bytecode target |
 
 Dependency versions are pinned in [gradle/libs.versions.toml](gradle/libs.versions.toml), with Gradle dependency verification metadata and lockfiles.
 
@@ -99,13 +109,37 @@ SpendTide is a single-module Android app:
 - `app/src/main/kotlin/com/spendtide/app/di/` — Hilt bindings.
 - `app/src/main/kotlin/com/spendtide/app/core/` — shared utilities.
 - `docs/screenshots/` and `docs/animations/` — visual documentation and screenshot baselines.
+- `docs/` — Mine migration, backup format, development, accessibility/limitations, and branding notes.
 - `app/src/test/` — unit, repository, ViewModel, Compose UI, and screenshot tests.
+
+## Documentation
+
+- [Migrating from Mine](docs/MINE_MIGRATION.md) — backup location, export/import steps, preview, conflicts, and limits.
+- [SpendTide backup format (v1)](docs/BACKUP_FORMAT.md) — fields, limits, matching/deduplication, budget behavior, and export lifecycle.
+- [Development and build guide](docs/DEVELOPMENT.md) — actual toolchain versions, architecture, commands, and test/visual-baseline details.
+- [Accessibility, behavior, and known limitations](docs/ACCESSIBILITY_AND_LIMITATIONS.md) — font scaling, touch targets, hidden-amount rules, privacy, and unverified areas.
+- [App icon notes](docs/branding/README.md) — original icon design and adaptive-layer notes.
+
+## Backup, budget, and hidden-amount behavior
+
+- SpendTide v1 backups are **unencrypted plaintext JSON** with suggested name `spendtide-backup-YYYYMMDD-HHmmss.json`, `formatVersion = 1`, and `currency = CNY`. They contain every category (including archived categories), every record, and the current global budget, but not theme, hidden-amount, or search preferences.
+- Export writes a complete temporary file first and then copies it to the SAF destination. Import shows a read-only preview before a single Room transaction writes accepted rows; the DataStore budget step is separate and reports failures with a retry.
+- The monthly budget is global, with no per-month snapshots. Remaining budget is the budget minus the selected month's expenses; income does not change it.
+- With hidden amounts enabled, amounts, budgets, percentages, chart values, and accessibility descriptions are all masked. The statistics donut, ranking values, and trend are replaced with neutral content; category names may remain visible without values or shares. Temporary reveal state is not persisted.
+- The manifest declares no permissions, including `INTERNET`; Android backup is disabled; there are no analytics, advertising, crash-reporting, or auto-update SDKs; files are accessed only through the system document picker.
+
+## Known limitations
+
+- Automated validation and screenshots use Robolectric/Compose simulations; no physical device or emulator was connected. Real SAF providers, real Mine backups, TalkBack speech, OEM font scaling, tablet/wide visual layouts, predictive-back animation, and launcher icon masks still need device verification.
+- Debug builds only. Release signing, store distribution, cloud sync, multi-currency support, and encrypted backups are not included.
+- English import previews show localized reason categories and row numbers for illegal/reference-conflict rows; field-specific detailed messages are shown only in Simplified Chinese.
+- The 200% font-scale captures use Compose's 2.0 font scale at a 360dp viewport; actual system font scaling and very large displays should be checked on a device.
 
 ## Build and run
 
 ### Requirements
 
-- JDK 21 (the CI workflow uses Eclipse Temurin 21; Java compilation targets Java 17).
+- Eclipse Temurin JDK 21.0.13.1+2 (the CI workflow uses Eclipse Temurin 21; Java compilation targets Java 17).
 - Android SDK Platform 37.1, Build-Tools 36.0.0, and platform-tools.
 - The app supports Android 8.0 (API 26) and newer; the current target SDK is 37.
 - Android Studio or the Android SDK command-line tools.
@@ -130,7 +164,7 @@ The [quality-gate workflow](.github/workflows/ci.yml) runs on pushes to `main` a
 
 ### Screenshot baselines
 
-Roborazzi writes and verifies the 48 PNG files in [docs/screenshots](docs/screenshots/). Use `:app:recordRoborazziDebug` when intentionally updating them, and review the diff before committing. The CI workflow currently does not run image comparison because rendered text depends on the host font stack; run `verifyRoborazziDebug` locally in a consistent environment when changing UI.
+Roborazzi writes and verifies the 72 PNG files in [docs/screenshots](docs/screenshots/), including the 24 large-font accessibility captures. Use `:app:recordRoborazziDebug` when intentionally updating them, and review the diff before committing. The CI workflow currently does not run image comparison because rendered text depends on the host font stack; run `verifyRoborazziDebug` locally in a consistent environment when changing UI.
 
 ## Status and roadmap
 
@@ -147,11 +181,13 @@ Implemented in this snapshot:
 - Mine legacy migration plus SpendTide v1 backup import/export.
 - Theme selection, Android 12+ dynamic color, and about/privacy/license information.
 - English/Simplified Chinese and system light/dark appearance.
+- Self-drawn adaptive launcher icon with round and monochrome layers.
+- Accessibility and large-font verification, touch-target checks, and final documentation.
 
-Planned, not implemented yet:
+Not included in this snapshot:
 
-- App icon.
-- Final visual/accessibility polish and release packaging.
+- Release signing and store distribution.
+- Encrypted backups or cloud sync.
 
 ## Contributing
 
@@ -166,6 +202,7 @@ SpendTide's UI/UX design and feature set were informed by [coderpage/Mine](https
 - At that commit, the upstream Mine repository had no `LICENSE`, `COPYING`, or `NOTICE` file. Because no Mine code or assets are reused, SpendTide does not rely on any license from Mine; attribution here documents the reference.
 - SpendTide is a separate Kotlin/Jetpack Compose project, not a fork of Mine, and is not affiliated with or endorsed by it.
 - No original Mine Java/XML source files, icons, fonts, text, or screenshots are bundled in this repository.
+- The SpendTide launcher icon and interface icon paths are original drawings; Material Symbols is acknowledged as a visual-language reference under Apache-2.0. Details are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - For attribution corrections, please open an issue.
 
 Third-party library and attribution details are summarized in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

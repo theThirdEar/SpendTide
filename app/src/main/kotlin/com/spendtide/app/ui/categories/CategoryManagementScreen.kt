@@ -53,6 +53,8 @@ import com.spendtide.app.ui.icons.SpendTideIcons
 import kotlin.math.roundToInt
 
 private val CATEGORY_ROW_HEIGHT = 72.dp
+private val CATEGORY_ROW_HEIGHT_LARGE_FONT = 112.dp
+private const val LARGE_FONT_SCALE = 1.3f
 
 @Composable
 internal fun CategoryManagementScreen(
@@ -365,7 +367,9 @@ private fun CategoryRow(
     var menuOpen by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
     var dragOffset by remember { mutableStateOf(0f) }
-    val rowHeightPx = with(LocalDensity.current) { CATEGORY_ROW_HEIGHT.toPx() }
+    val largeFont = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+    val rowHeight = if (largeFont) CATEGORY_ROW_HEIGHT_LARGE_FONT else CATEGORY_ROW_HEIGHT
+    val rowHeightPx = with(LocalDensity.current) { rowHeight.toPx() }
     val dragModifier =
         if (active) {
             Modifier.pointerInput(category.id, index, activeCount) {
@@ -400,7 +404,7 @@ private fun CategoryRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(CATEGORY_ROW_HEIGHT)
+                .height(rowHeight)
                 .zIndex(if (dragging) 1f else 0f)
                 .graphicsLayer { translationY = if (dragging) dragOffset else 0f }
                 .then(dragModifier)
@@ -420,7 +424,7 @@ private fun CategoryRow(
                 Text(
                     text = name,
                     style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
+                    maxLines = if (largeFont) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )

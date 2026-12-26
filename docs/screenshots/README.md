@@ -1,12 +1,15 @@
 # Screenshots
 
-This directory contains 48 golden screenshots:
+This directory contains 72 golden screenshots:
 
 - 12 screens: Bills, Record editor, Detail, Search, Settings, Categories,
   Statistics (monthly view), Statistics (hidden amounts), About,
   Import & export, SpendTide v1 import preview, and Mine migration preview.
 - 2 locales: `zh` (Simplified Chinese) and `en` (English).
 - 2 themes: light and dark.
+- 48 default screenshots: the 12 screens in both locales and both themes.
+- 24 accessibility screenshots under `accessibility/`: the same 12 screens in
+  both locales at 200% font scale, light theme.
 
 The files are produced by the Robolectric + Compose + Roborazzi tests in
 `app/src/test/kotlin/com/spendtide/app/screenshots/` using local test fixtures.

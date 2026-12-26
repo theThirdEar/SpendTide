@@ -1,5 +1,7 @@
 package com.spendtide.app
 
+import android.content.ComponentName
+import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import org.junit.Assert.assertEquals
@@ -25,5 +27,17 @@ class ManifestPrivacyTest {
         val flags = RuntimeEnvironment.getApplication().applicationInfo.flags
 
         assertEquals(0, flags and ApplicationInfo.FLAG_ALLOW_BACKUP)
+    }
+
+    @Test
+    fun orientationIsNotLocked() {
+        val context = RuntimeEnvironment.getApplication()
+        val activityInfo =
+            context.packageManager.getActivityInfo(
+                ComponentName(context, MainActivity::class.java),
+                0,
+            )
+
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, activityInfo.screenOrientation)
     }
 }

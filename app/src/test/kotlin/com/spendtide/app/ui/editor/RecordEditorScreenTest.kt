@@ -1,5 +1,8 @@
 package com.spendtide.app.ui.editor
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -13,6 +16,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.spendtide.app.core.AmountInput
 import com.spendtide.app.core.Money
 import com.spendtide.app.domain.category.CategoryType
@@ -279,6 +284,28 @@ class RecordEditorScreenTest {
             .onNodeWithTag("editor-category-${selected.id}")
             .assertIsSelected()
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun categoryPagerGrowsAtOnePointThreeFontScale() {
+        composeRule.setContent {
+            val currentDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides
+                    Density(
+                        density = currentDensity.density,
+                        fontScale = 1.3f,
+                    ),
+            ) {
+                SpendTideTheme {
+                    RecordEditorScreen(state = baseState, actions = RecordEditorActions())
+                }
+            }
+        }
+
+        composeRule
+            .onNodeWithTag("editor-category-pager")
+            .assertHeightIsAtLeast(240.dp)
     }
 
     @Test

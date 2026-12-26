@@ -144,7 +144,7 @@ class StatsScreenTest {
     }
 
     @Test
-    fun hiddenMoneyMasksSummaryAndRemovesChartsAndCategoryNames() {
+    fun hiddenMoneyMasksSummaryAndChartsButKeepsCategoryNames() {
         setContent(state = baseState.copy(hideMoney = true))
 
         composeRule
@@ -157,8 +157,11 @@ class StatsScreenTest {
         composeRule.onNodeWithTag("stats-privacy").assertIsDisplayed()
         composeRule.onNodeWithTag("stats-donut").assertDoesNotExist()
         composeRule.onNodeWithTag("stats-trend-chart").assertDoesNotExist()
-        composeRule.onNodeWithText("餐饮").assertDoesNotExist()
-        composeRule.onNodeWithText("交通").assertDoesNotExist()
+        composeRule.onNodeWithTag("stats-hidden-categories").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("餐饮").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("交通").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("¥30.00").assertDoesNotExist()
+        composeRule.onNodeWithText("75.0%").assertDoesNotExist()
         composeRule.onNodeWithText("总支出").assertIsDisplayed()
     }
 

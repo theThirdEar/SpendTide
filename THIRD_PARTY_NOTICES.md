@@ -26,6 +26,23 @@ substitute for the full license texts of those projects.
 - **Corrections:** If attribution is missing or needs correction, please open
   an issue so we can review it.
 
+## SpendTide icon and branding
+
+- The SpendTide launcher icon (deep-teal background, mint disc, and wave/S
+  mark) is an original vector drawing for this project. Its adaptive,
+  round, and monochrome layers are defined in
+  `app/src/main/res/drawable/ic_launcher_*.xml` and
+  `app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml`. It is not copied
+  from Mine or from Material Symbols.
+- Interface icons in
+  `app/src/main/kotlin/com/spendtide/app/ui/icons/SpendTideIcons.kt` are
+  original vector paths. Some are drawn in the visual language of Material
+  Symbols. Where Material Symbols assets or paths are used, they are covered by
+  the Apache License 2.0.
+- A rendered preview is stored at
+  [docs/branding/app-icon.png](docs/branding/app-icon.png). Launchers may apply
+  a different mask to the adaptive icon.
+
 ## Libraries and build tools
 
 SpendTide resolves its third-party dependencies through Gradle rather than
@@ -34,12 +51,13 @@ vendoring library source. The main components include:
 | Component | License |
 | --- | --- |
 | AndroidX / Jetpack Compose / Material 3 | Apache-2.0 |
+| Material Symbols (visual language / asset reference) | Apache-2.0 |
 | Kotlin, kotlinx.coroutines, kotlinx.serialization | Apache-2.0 |
 | Room, DataStore, Navigation, Lifecycle | Apache-2.0 |
 | Hilt / Dagger | Apache-2.0 |
 | Robolectric | MIT |
 | Roborazzi, Turbine | Apache-2.0 |
-| JUnit 4 | EPL-2.0 |
+| JUnit 4 | EPL-1.0 |
 | Detekt, Spotless, ktlint, Gradle, Android Gradle Plugin | Apache-2.0 |
 
 The exact dependencies and versions are declared in

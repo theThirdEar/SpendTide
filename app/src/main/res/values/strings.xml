@@ -126,7 +126,7 @@
     <string name="about_privacy_title">隐私</string>
     <string name="about_privacy_body">SpendTide 不申请网络权限，不包含账号、云同步、统计或广告。账目、预算与设置只保存在本机。导入导出仅通过系统文件选择器读取或保存你明确选择的文件。备份是未加密的明文 JSON，请妥善保管。</string>
     <string name="about_license_title">许可</string>
-    <string name="about_license_body">本应用以 GPL-3.0-only 许可发布。使用的 AndroidX、Jetpack Compose、Kotlin、Room、Hilt、DataStore、kotlinx.serialization 等组件按各自的开源许可（Apache-2.0 等）使用。图标为自绘或按引用的 Material Symbols（Apache-2.0）许可规则使用。</string>
+    <string name="about_license_body">本应用以 GPL-3.0-only 许可发布。应用图标为自绘原创；界面图标为自绘，或参考 Material Symbols（Apache-2.0）的图标语言。使用的 AndroidX、Jetpack Compose、Kotlin、Room、Hilt、DataStore、kotlinx.serialization 等组件按各自的开源许可（Apache-2.0 等）使用。</string>
     <string name="action_close">关闭</string>
     <string name="categories_title">分类管理</string>
     <string name="categories_add">新建分类</string>
@@ -170,6 +170,7 @@
     <string name="stats_trend_daily">每日趋势</string>
     <string name="stats_trend_monthly">每月趋势</string>
     <string name="stats_privacy">金额已隐藏，显示金额后查看统计图表</string>
+    <string name="stats_hidden_categories">本周期分类</string>
     <string name="stats_empty">本期暂无数据</string>
     <string name="stats_chart_description">分类占比：%1$s</string>
     <string name="stats_trend_description">趋势：共 %1$d 笔，合计 %2$s</string>
@@ -269,9 +270,9 @@
     <string name="backup_failure_invalid_json">文件不是有效的 JSON。</string>
     <string name="backup_failure_invalid_structure">文件结构不符合备份格式。</string>
     <string name="backup_failure_invalid_format">文件不是可识别的备份格式。</string>
-    <string name="backup_failure_unsupported_version">不支持该备份版本。</string>
+    <string name="backup_failure_unsupported_version">备份由更新版本的 SpendTide 导出，请升级应用。</string>
     <string name="backup_failure_unsupported_currency">只支持 CNY 币种的备份。</string>
-    <string name="backup_failure_invalid_top_level_field">备份包含未知的顶层字段。</string>
+    <string name="backup_failure_invalid_top_level_field">备份的顶层字段缺失、类型错误或超出范围。</string>
     <string name="backup_failure_exceeds_limit">备份超过记录或分类数量上限。</string>
     <string name="backup_failure_unknown">无法读取备份文件。</string>
 </resources>

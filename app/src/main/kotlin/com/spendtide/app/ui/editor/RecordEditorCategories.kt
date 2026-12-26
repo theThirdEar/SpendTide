@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -41,10 +42,16 @@ import com.spendtide.app.domain.backup.LedgerCategory
 import com.spendtide.app.ui.components.CategoryBadge
 import com.spendtide.app.ui.components.categoryDisplayName
 
-private const val CATEGORY_PAGE_SIZE = 10
-private const val CATEGORY_COLUMNS = 5
 private const val CATEGORY_ROWS = 2
-private val CATEGORY_PAGER_HEIGHT = 160.dp
+private const val LARGE_FONT_SCALE_1_3 = 1.3f
+private const val LARGE_FONT_SCALE_1_8 = 1.8f
+private const val CATEGORY_COLUMNS_DEFAULT = 5
+private const val CATEGORY_COLUMNS_LARGE = 4
+private const val CATEGORY_COLUMNS_EXTRA_LARGE = 3
+private const val CATEGORY_LABEL_MAX_LINES_DEFAULT = 1
+private const val CATEGORY_LABEL_MAX_LINES_LARGE = 2
+private val CATEGORY_PAGER_HEIGHT_DEFAULT = 160.dp
+private val CATEGORY_PAGER_HEIGHT_LARGE_FONT = 240.dp
 
 @Composable
 internal fun RecordEditorCategoryPager(
@@ -61,10 +68,24 @@ internal fun RecordEditorCategoryPager(
         )
         return
     }
-    val pages = remember(categories) { categories.chunked(CATEGORY_PAGE_SIZE) }
+    val fontScale = LocalDensity.current.fontScale
+    val columns =
+        when {
+            fontScale >= LARGE_FONT_SCALE_1_8 -> CATEGORY_COLUMNS_EXTRA_LARGE
+            fontScale >= LARGE_FONT_SCALE_1_3 -> CATEGORY_COLUMNS_LARGE
+            else -> CATEGORY_COLUMNS_DEFAULT
+        }
+    val pageSize = columns * CATEGORY_ROWS
+    val pagerHeight =
+        if (fontScale >= LARGE_FONT_SCALE_1_3) {
+            CATEGORY_PAGER_HEIGHT_LARGE_FONT
+        } else {
+            CATEGORY_PAGER_HEIGHT_DEFAULT
+        }
+    val pages = remember(categories, pageSize) { categories.chunked(pageSize) }
     val selectedIndex = categories.indexOfFirst { it.id == selectedCategoryId }
-    val initialPage = if (selectedIndex >= 0) selectedIndex / CATEGORY_PAGE_SIZE else 0
-    key(categories) {
+    val initialPage = if (selectedIndex >= 0) selectedIndex / pageSize else 0
+    key(categories, pageSize) {
         val pagerState =
             rememberPagerState(
                 initialPage = initialPage,
@@ -78,11 +99,12 @@ internal fun RecordEditorCategoryPager(
         ) {
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxWidth().height(CATEGORY_PAGER_HEIGHT),
+                modifier = Modifier.fillMaxWidth().height(pagerHeight).testTag("editor-category-pager"),
                 pageSpacing = 8.dp,
             ) { pageIndex ->
                 CategoryPage(
                     items = pages[pageIndex],
+                    columns = columns,
                     selectedCategoryId = selectedCategoryId,
                     onCategorySelected = onCategorySelected,
                 )
@@ -97,14 +119,15 @@ internal fun RecordEditorCategoryPager(
 @Composable
 private fun CategoryPage(
     items: List<LedgerCategory>,
+    columns: Int,
     selectedCategoryId: String?,
     onCategorySelected: (String) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         repeat(CATEGORY_ROWS) { rowIndex ->
             Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                repeat(CATEGORY_COLUMNS) { columnIndex ->
-                    val index = rowIndex * CATEGORY_COLUMNS + columnIndex
+                repeat(columns) { columnIndex ->
+                    val index = rowIndex * columns + columnIndex
                     if (index < items.size) {
                         val category = items[index]
                         CategoryCell(
@@ -131,7 +154,12 @@ private fun CategoryCell(
 ) {
     val background = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
     val displayName = categoryDisplayName(category)
-    val maxLines = if (displayName.contains(' ')) 2 else 1
+    val maxLines =
+        if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE_1_3 || displayName.contains(' ')) {
+            CATEGORY_LABEL_MAX_LINES_LARGE
+        } else {
+            CATEGORY_LABEL_MAX_LINES_DEFAULT
+        }
     Column(
         modifier =
             modifier

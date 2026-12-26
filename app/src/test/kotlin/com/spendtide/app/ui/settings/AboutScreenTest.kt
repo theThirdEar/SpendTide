@@ -27,15 +27,17 @@ class AboutScreenTest {
     fun showsVersionPrivacyAndLicenses() {
         composeRule.setContent {
             SpendTideTheme {
-                AboutScreen(versionName = "0.1.0", onBack = {})
+                AboutScreen(versionName = "1.0.0", onBack = {})
             }
         }
 
         composeRule.onNodeWithText("SpendTide").assertIsDisplayed()
         composeRule.onNodeWithTag("about-version").assertIsDisplayed()
-        composeRule.onNodeWithText("版本 0.1.0").assertIsDisplayed()
+        composeRule.onNodeWithText("版本 1.0.0").assertIsDisplayed()
         composeRule.onNodeWithTag("about-privacy").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("about-license").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("应用图标为自绘原创", substring = true).assertExists()
+        composeRule.onNodeWithText("Material Symbols", substring = true).assertExists()
     }
 
     @Test
@@ -43,7 +45,7 @@ class AboutScreenTest {
         var back = false
         composeRule.setContent {
             SpendTideTheme {
-                AboutScreen(versionName = "0.1.0", onBack = { back = true })
+                AboutScreen(versionName = "1.0.0", onBack = { back = true })
             }
         }
 

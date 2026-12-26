@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -33,6 +34,8 @@ import com.spendtide.app.ui.icons.SpendTideIcons
 import java.time.Instant
 import java.time.ZoneId
 
+private const val LARGE_FONT_SCALE = 1.3f
+
 @Composable
 internal fun RecordEditorDetailsRow(
     note: String,
@@ -41,21 +44,41 @@ internal fun RecordEditorDetailsRow(
     onNoteClick: () -> Unit,
     onDateTimeClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        NoteButton(
-            note = note,
-            onClick = onNoteClick,
-            modifier = Modifier.weight(1f),
-        )
-        DateTimeButton(
-            occurredAt = occurredAt,
-            zone = zone,
-            onClick = onDateTimeClick,
-        )
+    val containerModifier =
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+    if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) {
+        Column(
+            modifier = containerModifier,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            NoteButton(
+                note = note,
+                onClick = onNoteClick,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            DateTimeButton(
+                occurredAt = occurredAt,
+                zone = zone,
+                onClick = onDateTimeClick,
+            )
+        }
+    } else {
+        Row(
+            modifier = containerModifier,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            NoteButton(
+                note = note,
+                onClick = onNoteClick,
+                modifier = Modifier.weight(1f),
+            )
+            DateTimeButton(
+                occurredAt = occurredAt,
+                zone = zone,
+                onClick = onDateTimeClick,
+            )
+        }
     }
 }
 

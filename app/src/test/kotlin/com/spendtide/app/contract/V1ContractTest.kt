@@ -27,6 +27,25 @@ class V1ContractTest {
     }
 
     @Test
+    fun unknownTopLevelFieldsAreIgnored() {
+        val json =
+            v1BackupJson().replaceFirst(
+                "\"format\":",
+                "\"futureTopLevelField\": 123,\n  \"format\":",
+            )
+
+        val preview =
+            ImportPreviewEngine
+                .previewSpendTide(
+                    json.toByteArray(),
+                    builtins,
+                ).ready()
+
+        assertFalse(preview.canConfirm)
+        assertTrue(preview.categories.newCategories.isEmpty())
+    }
+
+    @Test
     fun nonCnyIsRejected() {
         val failure =
             ImportPreviewEngine

@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -83,6 +84,9 @@ internal fun StatsScreen(
                         text = stringResource(R.string.stats_privacy),
                         modifier = Modifier.testTag("stats-privacy"),
                     )
+                    if (state.categorySlices.isNotEmpty()) {
+                        StatsHiddenCategoriesCard(state = state)
+                    }
                 }
 
                 state.recordCount == 0 -> {
@@ -104,6 +108,45 @@ internal fun StatsScreen(
                 }
             }
             Spacer(Modifier.height(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun StatsHiddenCategoriesCard(state: StatsUiState) {
+    val categories =
+        state.categorySlices
+            .mapNotNull { state.categories[it.categoryId] }
+            .sortedWith(compareBy({ it.sortOrder }, { it.id }))
+    if (categories.isEmpty()) return
+    Surface(
+        modifier = Modifier.fillMaxWidth().testTag("stats-hidden-categories"),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.stats_hidden_categories),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(Modifier.height(12.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                categories.forEach { category ->
+                    Surface(
+                        shape = RoundedCornerShape(100.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ) {
+                        Text(
+                            text = categoryDisplayName(category),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+            }
         }
     }
 }

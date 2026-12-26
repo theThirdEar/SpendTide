@@ -351,6 +351,51 @@ class BackupScreenTest {
     }
 
     @Test
+    fun futureBackupVersionTellsTheUserToUpgrade() {
+        setContent(
+            state =
+                idle.copy(
+                    importState =
+                        BackupImportState.Rejected(
+                            format = BackupFormat.SPENDTIDE_V1,
+                            failure =
+                                ImportFailure(
+                                    ImportFailureCode.UNSUPPORTED_FORMAT_VERSION,
+                                    "backup format version is too new",
+                                ),
+                        ),
+                ),
+        )
+
+        composeRule
+            .onNodeWithText("备份由更新版本的 SpendTide 导出，请升级应用。")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun invalidTopLevelFieldIsNotReportedAsAnUnknownField() {
+        setContent(
+            state =
+                idle.copy(
+                    importState =
+                        BackupImportState.Rejected(
+                            format = BackupFormat.SPENDTIDE_V1,
+                            failure =
+                                ImportFailure(
+                                    ImportFailureCode.INVALID_TOP_LEVEL_FIELD,
+                                    "appVersion must be a string",
+                                ),
+                        ),
+                ),
+        )
+
+        composeRule
+            .onNodeWithText("备份的顶层字段缺失、类型错误或超出范围。")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("未知的顶层字段", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun backIsDisabledWhileConfirmingAnImport() {
         setContent(
             state =

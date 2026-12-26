@@ -126,7 +126,7 @@
     <string name="about_privacy_title">Privacy</string>
     <string name="about_privacy_body">SpendTide requests no network permission and includes no accounts, cloud sync, analytics, or ads. Records, budgets, and settings stay on this device. Import and export only access files you explicitly choose through the system file picker. Backups are unencrypted plaintext JSON—store them carefully.</string>
     <string name="about_license_title">Licenses</string>
-    <string name="about_license_body">This app is released under GPL-3.0-only. It uses AndroidX, Jetpack Compose, Kotlin, Room, Hilt, DataStore, kotlinx.serialization and other components under their respective open-source licenses (such as Apache-2.0). Icons are original or follow the Material Symbols (Apache-2.0) license.</string>
+    <string name="about_license_body">This app is released under GPL-3.0-only. The launcher icon is an original design; interface icons are original or draw on the Material Symbols (Apache-2.0) icon language. It uses AndroidX, Jetpack Compose, Kotlin, Room, Hilt, DataStore, kotlinx.serialization and other components under their respective open-source licenses (such as Apache-2.0).</string>
     <string name="action_close">Close</string>
     <string name="categories_title">Categories</string>
     <string name="categories_add">New category</string>
@@ -170,6 +170,7 @@
     <string name="stats_trend_daily">Daily trend</string>
     <string name="stats_trend_monthly">Monthly trend</string>
     <string name="stats_privacy">Amounts are hidden. Show amounts to view charts.</string>
+    <string name="stats_hidden_categories">Categories in this period</string>
     <string name="stats_empty">No data for this period</string>
     <string name="stats_chart_description">Category share: %1$s</string>
     <string name="stats_trend_description">Trend: %1$d records, total %2$s</string>
@@ -269,9 +270,9 @@
     <string name="backup_failure_invalid_json">The file is not valid JSON.</string>
     <string name="backup_failure_invalid_structure">The file structure does not match a backup.</string>
     <string name="backup_failure_invalid_format">The file is not a recognized backup format.</string>
-    <string name="backup_failure_unsupported_version">This backup version is not supported.</string>
+    <string name="backup_failure_unsupported_version">This backup was created by a newer version of SpendTide. Upgrade the app and try again.</string>
     <string name="backup_failure_unsupported_currency">Only CNY backups are supported.</string>
-    <string name="backup_failure_invalid_top_level_field">The backup contains unknown top-level fields.</string>
+    <string name="backup_failure_invalid_top_level_field">A top-level backup field is missing, has the wrong type, or is out of range.</string>
     <string name="backup_failure_exceeds_limit">The backup exceeds the category or record limit.</string>
     <string name="backup_failure_unknown">Could not read the backup file.</string>
 </resources>
