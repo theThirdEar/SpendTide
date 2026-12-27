@@ -10,7 +10,7 @@ A local-first, offline Android expense tracker built with Kotlin and Jetpack Com
 
 > **Project status:** Final 1.0.0 development snapshot. Expense tracking, direct record actions (swipe-to-delete with undo and long-press flagging), in-page category management, statistics, budgets, live search, Mine migration, SpendTide backup import/export, settings, privacy controls, accessibility checks, and the final visual polish are implemented. The earlier public preview tag **v0.1.0** contains a Stage 3 snapshot and does not include these final changes.
 
-The `v0.1.0` preview tag contains source and documentation only; no prebuilt APK is attached. The 1.0.0 source snapshot is newer than that tag.
+The `v1.0.0` release includes a signed release APK on the [GitHub Releases page](https://github.com/theThirdEar/SpendTide/releases/tag/v1.0.0). The earlier `v0.1.0` preview tag remains source-only. This repository tracks source and documentation; APKs are attached to releases rather than committed.
 
 ## Preview
 
@@ -142,7 +142,7 @@ SpendTide is a single-module Android app:
 
 - Automated validation, screenshots, and interaction previews use Robolectric/Compose simulations. Real-device behavior for the final direct-record-action and visual changes (gesture feel, TalkBack speech, OEM font scaling, system SAF providers, real Mine backups, tablet/wide layouts, predictive-back animation, and launcher icon masks) remains outside the committed automated evidence and should be checked on a device.
 - The deletion Snackbar undo is transient: leaving the list or recreating the activity can remove the undo opportunity. Record flags are local preferences and are not included in v1 backups or Mine migration.
-- Debug builds only. Release signing, store distribution, cloud sync, multi-currency support, and encrypted backups are not included.
+- Store distribution, cloud sync, multi-currency support, and encrypted backups are not included. Development builds are debug-signed; the 1.0.0 release APK is signed with the project release key and distributed through GitHub Releases.
 - English import previews show localized reason categories and row numbers for illegal/reference-conflict rows; field-specific detailed messages are shown only in Simplified Chinese.
 - The 200% font-scale captures use Compose's 2.0 font scale at a 360dp viewport; actual system font scaling and very large displays should be checked on a device.
 
@@ -169,7 +169,7 @@ Set `ANDROID_HOME` (or `ANDROID_SDK_ROOT`), or create a local, untracked `local.
 ./gradlew --dependency-verification=strict :app:verifyRoborazziDebug
 ```
 
-The debug APK is produced at `app/build/outputs/apk/debug/app-debug.apk`. No prebuilt APK is included in this repository.
+The debug APK is produced at `app/build/outputs/apk/debug/app-debug.apk`. The release-signed APK for 1.0.0 is attached to the [v1.0.0 GitHub Release](https://github.com/theThirdEar/SpendTide/releases/tag/v1.0.0). This repository tracks source only and does not commit APKs.
 
 The [quality-gate workflow](.github/workflows/ci.yml) runs on pushes to `main` and pull requests. It runs static checks, JVM/Compose tests, the debug build, and an APK permission check.
 
@@ -200,7 +200,7 @@ Implemented in this snapshot:
 
 Not included in this snapshot:
 
-- Release signing and store distribution.
+- Store distribution.
 - Encrypted backups or cloud sync.
 
 ## Contributing

@@ -10,7 +10,7 @@
 
 > **项目状态：** 最终 1.0.0 开发快照。已实现记账、记录行直接操作（左滑删除/撤销、长按标记）、记一笔页内分类管理、统计、预算、实时搜索、Mine 迁移、SpendTide 备份导入/导出、设置、隐私控制、无障碍检查与最终视觉打磨。更早的公开预览 tag **v0.1.0** 包含阶段三快照，不包含这些最终修改。
 
-`v0.1.0` 预览 tag 仅包含源代码与文档，不附带预构建 APK。1.0.0 源代码快照晚于该 tag。
+`v1.0.0` Release 附带已签名的 release APK，见 [GitHub Releases 页面](https://github.com/theThirdEar/SpendTide/releases/tag/v1.0.0)。更早的 `v0.1.0` 预览 tag 仍仅含源码。本仓库跟踪源码与文档，APK 作为 Release 附件分发，不提交到仓库。
 
 本文是 [README.md](README.md) 的中文版本；如中英文表述有差异，以英文版为准。
 
@@ -154,7 +154,7 @@ SpendTide 是单模块 Android 应用：
 
 - 自动验证、截图与交互预览基于 Robolectric/Compose 仿真。最终直接操作与视觉改动在真机上的行为（手势手感、TalkBack 播报、OEM 字号、真实系统 SAF、真实 Mine 备份、平板/宽屏、预测返回动画与 launcher 图标遮罩）不在已提交的自动化证据内，建议在设备上复核。
 - 删除 Snackbar 的撤销是临时的：离开列表或 Activity 重建可能使撤销入口消失。记录标记是本机偏好，不包含在 v1 备份或 Mine 迁移中。
-- 仅交付 debug 构建；不包含发布签名、商店上架、云同步、多币种或加密备份。
+- 不包含商店上架、云同步、多币种或加密备份。开发构建使用 debug 签名；1.0.0 的 release APK 使用项目 release 密钥签名，并通过 GitHub Releases 分发。
 - 英文界面的导入行级非法/引用冲突原因显示为本地化类别加行号；更细的字段级原因只在中文界面显示。
 - 200% 字号截图使用 Compose 的 2.0 字号倍率与 360dp 视口；实际系统字号与超大屏行为需在设备上复核。
 
@@ -181,7 +181,7 @@ SpendTide 是单模块 Android 应用：
 ./gradlew --dependency-verification=strict :app:verifyRoborazziDebug
 ```
 
-debug APK 生成在 `app/build/outputs/apk/debug/app-debug.apk`。本仓库不包含预构建 APK。
+debug APK 生成在 `app/build/outputs/apk/debug/app-debug.apk`。1.0.0 的 release 签名 APK 附在 [GitHub Release](https://github.com/theThirdEar/SpendTide/releases/tag/v1.0.0)；本仓库只跟踪源码，不提交 APK。
 
 [quality-gate workflow](.github/workflows/ci.yml) 会在推送到 `main` 及 Pull Request 时运行静态检查、JVM/Compose 测试、debug 构建和 APK 权限检查。
 
@@ -212,7 +212,7 @@ Roborazzi 读取并校验 [docs/screenshots](docs/screenshots/) 中的 72 张 PN
 
 不在本快照范围：
 
-- 发布签名与商店上架。
+- 商店上架。
 - 加密备份或云同步。
 
 ## 贡献

@@ -61,8 +61,10 @@ committed.
 ```
 
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
-Release signing and store distribution are outside the project scope; the
-project delivers a debug build only.
+Release builds use the release variant and are signed with a project release
+key that is not stored in this repository. The signed 1.0.0 APK is attached to
+the [v1.0.0 GitHub Release](https://github.com/theThirdEar/SpendTide/releases/tag/v1.0.0).
+Play Store/store distribution is outside the project scope.
 
 The GitHub Actions workflow in [.github/workflows/ci.yml](../.github/workflows/ci.yml)
 uses the same quality gate, verifies the APK digest, and asserts that the APK
@@ -142,5 +144,5 @@ from the same Robolectric/Compose harness; they are not real-device recordings.
 - The final snapshot uses version 1.0.0 (`versionCode 2`).
 - The earlier public preview tag `v0.1.0` contains a Stage 3 source snapshot and
   predates this final source snapshot.
-- Release signing, Play Store/store packaging, cloud sync, multi-currency, bank
-  imports, and encrypted backups are explicitly out of scope.
+- Play Store/store packaging, cloud sync, multi-currency, bank imports, and
+  encrypted backups are explicitly out of scope.

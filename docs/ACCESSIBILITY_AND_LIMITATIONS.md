@@ -119,8 +119,9 @@ budget has no budget action.
   replacement cannot be guaranteed.
 - **Backups:** plaintext JSON only; no encryption, automatic cloud backup, or
   multi-currency conversion. CNY is the only accepted currency.
-- **Distribution:** debug builds only. Release signing, store listing, and Play
-  Store distribution are out of scope.
+- **Distribution:** the signed 1.0.0 APK is attached to the GitHub Release;
+  development builds are debug-signed. Play Store listing and store distribution
+  are out of scope.
 
 The earlier public `v0.1.0` tag is an initial Stage 3 preview. The final 1.0.0
 source snapshot includes direct record actions, local record flags, in-page
